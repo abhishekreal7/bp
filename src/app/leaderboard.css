@@ -733,15 +733,6 @@
   font-size: 17px;
   white-space: nowrap;
 }
-.lbStarterPrice {
-  text-align: right;
-}
-.lbStarterPrice small {
-  display: block;
-  color: var(--gray);
-  font-size: 11px;
-  font-weight: 500;
-}
 .lbRanking .lbListing:is(:hover, :focus-visible) .lbProduct b {
   color: var(--blue);
 }

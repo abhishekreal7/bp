@@ -862,14 +862,6 @@ export default function Showcase({
                   if ("site" in item) {
                     const { site } = item;
                     const archived = item.kind === "archive" ? item.site : null;
-                    const starterTarget =
-                      item.kind === "starter"
-                        ? {
-                            starterDomain: item.site.domain,
-                            name: item.site.name,
-                            minimum: item.cents + rankIncrement,
-                          }
-                        : undefined;
                     const anchor = featuredAnchor(site.domain);
                     const destination = {
                       href: archived
@@ -921,26 +913,16 @@ export default function Showcase({
                               />
                             </span>
                           </span>
-                          {item.kind === "starter" && (
-                            <span className="lbPrice lbStarterPrice">
-                              {money(item.cents)}
-                              <small>Starter listing</small>
-                            </span>
-                          )}
                         </a>
                         <div className="lbRowActions">
-                          {starterTarget ? (
-                            <RowBid
-                              cents={starterTarget.minimum}
-                              aria-label={`Outbid ${starterTarget.name} for ${money(starterTarget.minimum)}`}
-                              disabled={claimDisabled}
-                              onClick={() => bid(starterTarget)}
-                            />
-                          ) : (
-                            <a className="lbVisit" {...destination}>
-                              Details <ArrowRight aria-hidden="true" />
-                            </a>
-                          )}
+                          <a className="lbVisit" {...destination}>
+                            {archived ? "Details" : "Visit site"}
+                            {archived ? (
+                              <ArrowRight aria-hidden="true" />
+                            ) : (
+                              <ArrowUpRight aria-hidden="true" />
+                            )}
+                          </a>
                         </div>
                       </li>
                     );
