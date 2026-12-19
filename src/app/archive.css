@@ -106,6 +106,27 @@
   overflow-wrap: anywhere;
   font-size: 15px;
 }
+.lbFounderReadMore {
+  margin-block: 8px;
+}
+.lbFounderReadMore summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--blue);
+  font-size: 14px;
+  font-weight: 560;
+}
+.lbFounderReadMore summary:hover {
+  text-decoration: underline;
+}
+.lbFounderReadMore:not([open]) summary span:last-child,
+.lbFounderReadMore[open] summary span:first-child {
+  display: none;
+}
+.lbFounderReadMore p {
+  margin-top: 6px;
+  max-width: 75ch;
+}
 @media (max-width: 760px) {
   .lbPublicationLayout {
     grid-template-columns: minmax(0, 1fr);

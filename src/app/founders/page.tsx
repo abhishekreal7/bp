@@ -14,6 +14,7 @@ const editorialPosts = [
     slug: "buyerwatch-spotlight",
     title: "BuyerWatch: Find people looking for a tool like yours",
     body: "BuyerWatch finds conversations on Reddit, Bluesky, and X where people are asking for recommendations or looking for alternatives.",
+    more: "If you sell a tool for collecting feedback on designs, look for questions like ‘How do you keep client comments in one place?’ Those threads tell you what people are trying to fix and what they’ve already tried. Read the full conversation before replying, and say you built the tool if you recommend it.",
     link: {
       href: "https://www.buyerwatch.co/?utm_source=bidapest&utm_medium=referral&utm_campaign=founder_newsletter",
       label: "Visit BuyerWatch",
@@ -24,6 +25,7 @@ const editorialPosts = [
     slug: "ikerala-spotlight",
     title: "iKerala: Local news from across Kerala, in Malayalam",
     body: "Follow local stories from across Kerala in Malayalam on iKerala.",
+    more: "A statewide headline only tells part of the story. If a development affects your area, look for coverage that names the town or district and explains what happened there. iKerala covers local stories in Malayalam for readers in Kerala and those following news from home while living elsewhere.",
     link: {
       href: "https://ikerala.in/?utm_source=bidapest&utm_medium=referral&utm_campaign=founder_newsletter",
       label: "Read iKerala",
@@ -102,6 +104,15 @@ export default async function FoundersPage() {
               </div>
               <h2>{post.title}</h2>
               <p className="lbFounderText">{post.body}</p>
+              {post.more && (
+                <details className="lbFounderReadMore">
+                  <summary>
+                    <span>Read more</span>
+                    <span>Read less</span>
+                  </summary>
+                  <p className="lbFounderText">{post.more}</p>
+                </details>
+              )}
               {post.link && (
                 <a href={post.link.href} rel={post.link.rel}>
                   {post.link.label}
