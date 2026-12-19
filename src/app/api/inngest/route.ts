@@ -6,9 +6,11 @@ import { db, local } from "@/lib/db";
 import { closeDue, dispatch, sweep } from "@/lib/settlement/jobs";
 import { queueMondayDigest } from "@/lib/newsletter";
 const client = new Inngest({ id: "slotbid" });
+// Keep idle schedules within the Inngest Free allowance on Bidapest's Worker.
+const lowVolume = process.env.CLOUDFLARE_WORKER === "1";
 const close = client.createFunction(
   { id: "auction-close", retries: 5 },
-  { cron: "* * * * *" },
+  { cron: lowVolume ? "*/10 * * * *" : "* * * * *" },
   async ({ step }) => {
     const ids = await step.run("due", async () =>
       Array.from(
@@ -26,7 +28,7 @@ const close = client.createFunction(
 );
 const send = client.createFunction(
   { id: "outbox", retries: 4 },
-  { cron: "* * * * *" },
+  { cron: lowVolume ? "*/5 * * * *" : "* * * * *" },
   async () => {
     for (let i = 0; i < 100 && (await dispatch()); i++) {}
   },
@@ -41,7 +43,7 @@ const digest = client.createFunction(
 );
 const payments = client.createFunction(
   { id: "reconciliation", retries: 4 },
-  { cron: "*/5 * * * *" },
+  { cron: lowVolume ? "*/10 * * * *" : "*/5 * * * *" },
   sweep,
 );
 export const { GET, POST, PUT } = serve({
