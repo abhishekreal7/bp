@@ -1,5 +1,5 @@
 import Showcase from "@/components/showcase";
-import { board, type Board } from "@/lib/showcase";
+import { board, featuredClickCounts, type Board } from "@/lib/showcase";
 import { absolute, directory } from "@/lib/archive";
 import { Problem } from "@/lib/db";
 import { listingMinimumCents, rankIncrement } from "@/lib/shared";
@@ -48,6 +48,7 @@ export default async function Page() {
       clicks: 0,
     },
     leaders: [],
+    featuredClicks: snapshot ? undefined : await featuredClickCounts(),
     connected: false,
     reserved: false,
   };

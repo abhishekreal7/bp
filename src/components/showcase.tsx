@@ -463,7 +463,15 @@ export default function Showcase({
   async function refresh() {
     const id = ++seq.current;
     const data: Board = await request("/api/showcase");
-    if (id === seq.current) set(data);
+    if (id === seq.current)
+      set((current) => {
+        const featuredClicks = { ...data.featuredClicks };
+        // A poll started before a click response can arrive with an older count.
+        for (const [domain, count] of Object.entries(current.featuredClicks ?? {})) {
+          featuredClicks[domain] = Math.max(featuredClicks[domain] ?? 0, count);
+        }
+        return { ...data, featuredClicks };
+      });
     return data.now;
   }
   const { now, online } = useLive(refresh, a.slot_id, initial.now, !setupPending);

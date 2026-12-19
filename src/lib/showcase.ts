@@ -35,6 +35,12 @@ export type Board = {
   reserved: boolean;
   testMode?: boolean;
 };
+export async function featuredClickCounts(): Promise<Record<string, number>> {
+  const rows = await db<{ domain: string; count: string | number }[]>`
+    select domain, count from featured_clicks
+  `;
+  return Object.fromEntries(rows.map(({ domain, count }) => [domain, Number(count)]));
+}
 async function round(t: Tx, org: string) {
   const [a] =
     await t`select a.*,s.name,s.kind,s.domains,s.radius,s.accent,s.theme,s.showcase,o.sandbox,
@@ -65,7 +71,7 @@ export async function ensureRound() {
 }
 export async function board(): Promise<Board> {
   const { a, org } = await ensureRound();
-  const featured = await db`select domain,count from featured_clicks`;
+  const featuredClicks = await featuredClickCounts();
   const backers = await db<
     { product_slug: string }[]
   >`select product_slug from early_backers where org_id=${org}`;
@@ -123,9 +129,7 @@ export async function board(): Promise<Board> {
     connected: ready,
     activity,
     earlyBackersRemaining: 10 - backers.length,
-    featuredClicks: Object.fromEntries(
-      featured.map((row) => [row.domain, Number(row.count)]),
-    ),
+    featuredClicks,
     leaders,
     reserved: !!active,
   };
