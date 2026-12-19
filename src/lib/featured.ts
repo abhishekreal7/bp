@@ -9,6 +9,26 @@ export const directorySpotlights = [
     category: "News",
     tagline: "Malayalam news and local coverage from across Kerala.",
   },
+  {
+    name: "Soluto",
+    logo: null,
+    url: "https://soluto.in/",
+    domain: "soluto.in",
+    listed: "2026-12-19",
+    placementCents: 0,
+    category: "Marketing",
+    tagline: "Marketing for people",
+  },
+  {
+    name: "deadtechguy",
+    logo: null,
+    url: "https://deadtechguy.fun/",
+    domain: "deadtechguy.fun",
+    listed: "2026-12-19",
+    placementCents: 0,
+    category: "Project",
+    tagline: "Personal portfolio",
+  },
 ];
 
 export const featuredSites = [

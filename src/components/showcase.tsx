@@ -559,10 +559,16 @@ export default function Showcase({
     (site) =>
       !paidDomains.has(site.domain) && !archivedDomains.has(site.domain),
   );
-  const directoryPicks = directorySpotlights.filter(
-    (site) =>
-      !paidDomains.has(site.domain) && !archivedDomains.has(site.domain),
-  );
+  const directoryPicks = demo
+    ? []
+    : directorySpotlights
+        .filter((site) =>
+          !paidDomains.has(site.domain) && !archivedDomains.has(site.domain),
+        )
+        .map((site) => ({
+          ...site,
+          clicks: board.featuredClicks?.[site.domain] ?? 0,
+        }));
   const archivedSites = archived.map((product) => ({
     ...product,
     domain: productDomain(product.url),
@@ -581,10 +587,7 @@ export default function Showcase({
     ? []
     : [
         ...unpaidSites,
-        ...directoryPicks.map((site) => ({
-          ...site,
-          clicks: board.featuredClicks?.[site.domain] ?? 0,
-        })),
+        ...directoryPicks.filter((site) => site.placementCents > 0),
       ];
   const ranked = [
     ...indexed.map((item) => ({ ...item, cents: item.p.cents })),
@@ -608,6 +611,16 @@ export default function Showcase({
   const browsing = !!(query.trim() || category || mode !== "Top bids");
   const listings = [
     ...ranked,
+    ...directoryPicks
+      .filter((site) => site.placementCents === 0)
+      .map((site) => ({
+        site,
+        kind: "directory" as const,
+        domain: site.domain,
+        category: site.category,
+        listed: site.listed,
+        rank: undefined,
+      })),
     ...(demo
       ? []
       : archivedSites.map((site) => ({
@@ -947,7 +960,8 @@ export default function Showcase({
                             />
                           ) : (
                             <a className="lbVisit" {...destination}>
-                              Details <ArrowRight aria-hidden="true" />
+                              {archived ? "Details" : "Visit site"}{" "}
+                              <ArrowRight aria-hidden="true" />
                             </a>
                           )}
                         </div>

@@ -52,7 +52,7 @@ export async function targetMinimum(t: Tx, a: Locked, data: BidInput) {
     const starter = [...featuredSites, ...directorySpotlights].find(
       (site) => site.domain === data.targetStarterDomain,
     );
-    if (!starter) return null;
+    if (!starter || starter.placementCents <= 0) return null;
     // Keep the quoted minimum valid if the same site placed a bid after the page loaded.
     const [{ cents }] = await t<{ cents: number | null }[]>`
       select max(cents)::int cents from bids
