@@ -24,6 +24,14 @@ npm start
 
 Run `npm run smoke` against a running local app on port 3000. The script verifies the permanent board and dashboard, creates a temporary timed placement, checks domain policy, embed, moderation, replay, receipt and click routes, refunds the sandbox purchase and removes its test records. Vitest uses local PostgreSQL, simulated provider responses with actual signature verification, and jsdom for hydration, live fallback and checkout. No test calls a production payment account.
 
+## Cloudflare Workers deployment
+
+In Workers Builds, select the repository root, name the Worker `bidapest`, use `npm run build:cloudflare` as the build command, and use `npm run deploy:cloudflare` as the deploy command. Use Node 22 and disable preview builds for the first deployment.
+
+In the Worker's **Variables and Secrets**, set `DATABASE_URL` to the existing Supabase session pooler URL with TLS enabled and `APP_URL` to the Worker's HTTPS `workers.dev` origin. Preserve `SHOWCASE_ORG_ID` if the existing board uses it. The build does not run database migrations. Run `npm run db:migrate` separately if the target database has unapplied migrations.
+
+For checkout, configure the runtime secrets below. Set `NEXT_PUBLIC_TURNSTILE_KEY` in both Workers Builds and Worker runtime variables. Register the `workers.dev` hostname in Turnstile and use it for the Dodo test webhook. Check the board and checkout on that hostname before connecting the production domain.
+
 ## Dodo Payments test checkout
 
 The homepage collects guest bids in one form and then opens hosted Dodo Checkout. The Examples tab previews checkout, and the local Live board accepts sandbox bids without charging. After a confirmed live payment, Resend emails a single-use listing link. Apply the database migrations and configure `RESEND_API_KEY`, `MAIL_FROM`, and the Inngest worker for email delivery and retries.

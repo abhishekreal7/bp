@@ -1,6 +1,9 @@
 node_modules
 .next
 .prod
+.open-next
+.wrangler
+.dev.vars*
 *.tsbuildinfo
 .env*
 !.env.example

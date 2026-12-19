@@ -1,12 +1,39 @@
 import postgres from "postgres";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 export const local = !process.env.DATABASE_URL;
 const globalDB = globalThis as typeof globalThis & { slotSQL?: postgres.Sql };
-export const db = (globalDB.slotSQL ??= postgres(
-  process.env.DATABASE_URL ||
-    "postgres://slotbid:slotbid@127.0.0.1:55439/slotbid",
-  { max: 20, idle_timeout: 20, prepare: false, onnotice: () => {} },
-));
+const workerClients = new WeakMap<object, postgres.Sql>();
+
+function sqlClient() {
+  const url = process.env.DATABASE_URL ||
+    "postgres://slotbid:slotbid@127.0.0.1:55439/slotbid";
+  if (process.env.CLOUDFLARE_WORKER !== "1") {
+    return (globalDB.slotSQL ??= postgres(url, {
+      max: 20, idle_timeout: 20, prepare: false, onnotice: () => {},
+    }));
+  }
+
+  // Workers sockets belong to the request that opened them.
+  const { ctx } = getCloudflareContext();
+  let client = workerClients.get(ctx);
+  if (!client) {
+    client = postgres(url, {
+      max: 2, max_lifetime: null, prepare: false, onnotice: () => {},
+    });
+    workerClients.set(ctx, client);
+  }
+  return client;
+}
+
+export const db = new Proxy((() => {}) as unknown as postgres.Sql, {
+  apply(_target, _thisArg, args) {
+    return Reflect.apply(sqlClient(), undefined, args);
+  },
+  get(_target, property) {
+    return Reflect.get(sqlClient(), property);
+  },
+});
 
 export type Tx = postgres.TransactionSql;
 export class Problem extends Error {

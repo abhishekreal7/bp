@@ -1,12 +1,13 @@
 import { get } from "node:https";
 import { lookup } from "node:dns/promises";
 import ipaddr from "ipaddr.js";
-import sharp from "sharp";
 
 // Only download a bounded raster from the validated address. Never follow redirects.
 export async function rankLogo(value: string | null) {
-  if (!value) return;
+  // Use the rank card's initials fallback where the native renderer is unavailable.
+  if (!value || process.env.CLOUDFLARE_WORKER === "1") return;
   try {
+    const { default: sharp } = await import("sharp");
     const url = new URL(value);
     if (url.protocol !== "https:" || url.port || url.username || url.password)
       return;
