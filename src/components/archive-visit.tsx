@@ -22,7 +22,7 @@ export function Visit({
       className="lbPrimary archiveVisit"
       href={url}
       target="_blank"
-      rel="noopener"
+      rel={featured ? "noopener" : "noopener sponsored"}
       onClick={track}
       onAuxClick={(e) => {
         if (e.button === 1) track();

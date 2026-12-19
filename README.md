@@ -70,7 +70,7 @@ The [directory](http://localhost:3000/directory) includes approved, paid Spotlig
 
 The database assigns a permanent `/p/[slug]` URL by website. It ignores hostname case, fragments and the root trailing slash. Different paths or query strings identify separate products. An unrelated site with the same name receives a short suffix. Repeat placements combine the highest amount paid, first listing date, outbound clicks and time at #1. Refunded placements are excluded. If no qualifying placement remains, the URL is reserved and unpublished. The migration estimates historical time at #1 using successive claim dates. Future dethronements and restorations are recorded as they happen.
 
-Include an optional category and description in the bid form. Public profiles use the submitted destination directly, with `rel="noopener"` and a separate same-origin click beacon. Click totals are best effort because browsers can block beacons. [Google recommends qualifying paid links](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links). Search engines decide whether to index a page or credit a link.
+Include an optional category and description in the bid form. Paid profiles link directly to the submitted website with `rel="noopener sponsored"` and track outbound clicks with a separate same-origin beacon. Click totals are best effort because browsers can block beacons. Search engines decide whether to index a page or credit a link. [Google's guidance on qualifying paid links](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links)
 
 ## Developer notes
 

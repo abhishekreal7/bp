@@ -24,10 +24,10 @@ export function IndexingStatus({
     <div className="stack">
       <p role="status" className="badge" style={{ width: "fit-content" }}>
         {submitted
-          ? "Permanent dofollow page live & submitted for indexing"
+          ? "Product page live · submitted for indexing"
           : pending
-            ? "Permanent dofollow page live · submission queued"
-            : "Permanent dofollow page live"}
+            ? "Product page live · indexing submission queued"
+            : "Product page live"}
       </p>
       <a href={"/p/" + slug}>View public product page →</a>
       {digest && <small>Included in the next Monday founder digest.</small>}

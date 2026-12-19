@@ -38,6 +38,12 @@ export default function Terms() {
           the highest paid eligible bid and can change whenever another product
           outbids it. Being outbid does not trigger a refund.
         </p>
+        <p>
+          Paid listings give your product visibility on the leaderboard and a
+          public product page with tracked website visits. Paid links are
+          marked as sponsored. Search engines decide whether to index pages
+          and how to treat links.
+        </p>
       </section>
     </Archive>
   );

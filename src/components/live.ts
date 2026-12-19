@@ -5,12 +5,14 @@ export function useLive(
   refresh: () => Promise<number | void>,
   slot?: string,
   initial = 0,
+  enabled = true,
 ) {
   const ref = useRef(refresh);
   ref.current = refresh;
   const [online, set] = useState(false),
     [now, clock] = useState(initial);
   useEffect(() => {
+    if (!enabled) return;
     let stopped = false,
       offset = 0,
       last = 0,
@@ -79,6 +81,6 @@ export function useLive(
       src?.close();
       window.removeEventListener("online", sync);
     };
-  }, [slot]);
+  }, [slot, enabled]);
   return { now, online };
 }

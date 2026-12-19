@@ -335,7 +335,7 @@ export function Widget({
         </div>
       ) : a.winner_id ? (
         <Button asChild>
-          <a href={"/r/" + a.winner_id} target="_blank" rel="noreferrer">
+          <a href={"/r/" + a.winner_id} target="_blank" rel="noreferrer sponsored">
             Visit {a.leader} <ArrowUpRight />
           </a>
         </Button>
@@ -583,7 +583,7 @@ export function Checkout({
                 </p>
                 <p>
                   <Check />
-                  Dofollow link and live click tracking
+                  Website visits with outbound click tracking
                 </p>
                 <div className="directoryLine">
                   One-time bid <b>{money(data.cents)}</b>

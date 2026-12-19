@@ -412,10 +412,12 @@ function Mark({
 }
 export default function Showcase({
   initial,
+  setupPending = false,
   showExamples = false,
   catalog = [],
 }: {
   initial: Board;
+  setupPending?: boolean;
   showExamples?: boolean;
   catalog?: Array<
     Pick<Product, "slug" | "name" | "tagline" | "logo" | "url" | "cents"> & {
@@ -464,7 +466,7 @@ export default function Showcase({
     if (id === seq.current) set(data);
     return data.now;
   }
-  const { now, online } = useLive(refresh, a.slot_id, initial.now);
+  const { now, online } = useLive(refresh, a.slot_id, initial.now, !setupPending);
   async function trackFeatured(domain: string) {
     try {
       const response = await fetch(
@@ -640,7 +642,11 @@ export default function Showcase({
   const claimCategories = [
     ...new Set([...categories, "AI", "Developer tools", "Marketing", "Productivity", "Other"]),
   ].sort((left, right) => left.localeCompare(right));
-  const cta = reserved ? "Reserved" : "List for " + money(listingMinimumCents);
+  const cta = setupPending
+    ? "Bidding opens soon"
+    : reserved
+      ? "Reserved"
+      : "List for " + money(listingMinimumCents);
   function bid(target?: BidTarget, draft?: NonNullable<typeof claimDraft>) {
     setTarget(target);
     setClaimDraft(draft ?? null);
@@ -667,7 +673,7 @@ export default function Showcase({
         <ArrowRight />
       </button>
       <small id="board-payment-note">
-        {oneTimePaymentNote}
+        {setupPending ? "You can browse listings now" : oneTimePaymentNote}
       </small>
     </div>
   );
@@ -763,7 +769,7 @@ export default function Showcase({
               className="lbPrimary"
               disabled={claimDisabled || !amount.safeParse(claimCents).success}
             >
-              {reserved ? "Reserved" : demo ? "Preview bid" : "Place a bid"}
+              {setupPending ? "Bidding opens soon" : reserved ? "Reserved" : demo ? "Preview bid" : "Place a bid"}
               <ArrowRight aria-hidden="true" />
             </button>
           </div>
@@ -1048,7 +1054,7 @@ export default function Showcase({
                 </li>
                 <li>
                   <Link2 />
-                  Product page + dofollow link
+                  Public product page with a link to your site
                 </li>
                 <li>
                   <MousePointerClick />
