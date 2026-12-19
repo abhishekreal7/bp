@@ -2,6 +2,7 @@ import { db, base, sandboxId, local, requireThat } from "./db";
 import { profile, absolute } from "./archive";
 import { shareIntent } from "./rank";
 import { merchant } from "./dodo";
+import { lockShowcaseWorkspace, showcaseOwner } from "./showcase-owner";
 import { digest } from "./auction-engine";
 import type { StudioData, Auction } from "./shared";
 export async function identity(req?: Request) {
@@ -12,16 +13,42 @@ export async function identity(req?: Request) {
     requireThat(k, "Invalid API key", 401);
     return { org: k.org_id as string, user: "key:" + k.id, admin: false };
   }
-  if (local && !process.env.CLERK_SECRET_KEY)
+  if (
+    local &&
+    process.env.NODE_ENV !== "production" &&
+    !process.env.CLERK_SECRET_KEY
+  )
     return { org: sandboxId, user: "Alex Morgan", admin: true };
+  requireThat(process.env.CLERK_SECRET_KEY, "Publisher sign-in unavailable", 401);
   const { auth } = await import("@clerk/nextjs/server");
   const { orgId, userId, orgRole } = await auth();
   requireThat(userId && orgId, "Sign in and select a Clerk organization", 401);
   const admin = orgRole === "org:admin";
-  const [o] =
-    await db`insert into organizations(name,external_id) values('My workspace',${orgId}) on conflict(external_id) do update set external_id=excluded.external_id returning id`;
-  await db`insert into memberships values(${o.id},${userId},${admin ? "admin" : "member"}) on conflict(org_id,user_id) do update set role=excluded.role`;
-  return { org: o.id as string, user: userId, admin };
+  const owner = showcaseOwner();
+  const managesShowcase =
+    !local && orgId === (process.env.SHOWCASE_ADMIN_ORG_ID || owner);
+  requireThat(
+    local || orgId !== owner || managesShowcase,
+    "Admin access required",
+    403,
+  );
+  if (managesShowcase) {
+    requireThat(admin, "Admin access required", 403);
+  }
+  return db.begin(async (t) => {
+    let org: string;
+    if (managesShowcase) {
+      org = await lockShowcaseWorkspace(t);
+    } else {
+      const [workspace] = await t<{ id: string }[]>`
+        insert into organizations(name, external_id) values ('My workspace', ${orgId})
+        on conflict (external_id) do update set external_id=excluded.external_id returning id
+      `;
+      org = workspace.id;
+    }
+    await t`insert into memberships values(${org},${userId},${admin ? "admin" : "member"}) on conflict(org_id,user_id) do update set role=excluded.role`;
+    return { org, user: userId, admin };
+  });
 }
 export async function auctions(org?: string, slot?: string) {
   return db<
@@ -38,6 +65,7 @@ export async function studio(
   who: Awaited<ReturnType<typeof identity>>,
 ): Promise<StudioData> {
   const { org, user, admin } = who;
+  requireThat(admin || user.startsWith("key:"), "Admin access required", 403);
   const [[o], list, bids, keys, logs, rules, deliveries] = await Promise.all([
     db`select name,external_id,sandbox,endpoint from organizations where id=${org}`,
     auctions(org),
@@ -76,7 +104,7 @@ export async function studio(
     webhookUrl: o.external_id
       ? base() +
         "/api/dodo" +
-        (o.external_id === process.env.SHOWCASE_ORG_ID
+        (o.external_id === showcaseOwner()
           ? ""
           : "?publisher=" + encodeURIComponent(o.external_id))
       : undefined,

@@ -1,7 +1,8 @@
-import { db, local, sandboxId, requireThat, type Tx } from "./db";
+import { db, type Tx } from "./db";
+import { lockShowcaseWorkspace } from "./showcase-owner";
+import { listingMinimumCents, rankIncrement, type Auction } from "./shared";
 
 import { dodoReady } from "./dodo";
-import type { Auction } from "./shared";
 export type Product = {
   id: string | null;
   name: string | null;
@@ -51,22 +52,16 @@ async function round(t: Tx, org: string) {
 }
 export async function ensureRound() {
   return db.begin(async (t) => {
-    const [o] =
-      await t`select id from organizations where ${local ? t`id=${sandboxId}` : t`external_id=${process.env.SHOWCASE_ORG_ID || ""} and not sandbox`} for update`;
-    requireThat(
-      o,
-      "Configure SHOWCASE_ORG_ID for your publisher workspace",
-      503,
-    );
-    let a = await round(t, o.id);
+    const org = await lockShowcaseWorkspace(t);
+    let a = await round(t, org);
     if (!a || !["active", "closing"].includes(a.status)) {
       const [slot] =
         await t`insert into slots(org_id,showcase,name,kind,theme,accent,radius,domains)
- values(${o.id},true,'Bid to Showcase','SaaS Directory','Linear Dark','#4b76ff',18,'{}') returning id`;
-      await t`insert into auctions(slot_id,reserve,increment,soft_close,ends_at) values(${slot.id},100,100,0,null)`;
-      a = await round(t, o.id);
+ values(${org},true,'Bid to Showcase','SaaS Directory','Linear Dark','#4b76ff',18,'{}') returning id`;
+      await t`insert into auctions(slot_id,reserve,increment,soft_close,ends_at) values(${slot.id},${listingMinimumCents},${rankIncrement},0,null)`;
+      a = await round(t, org);
     }
-    return { a, org: o.id };
+    return { a, org };
   });
 }
 export async function board(): Promise<Board> {

@@ -202,19 +202,21 @@ it("enforces the showcase creative, floor and increment even under same-price co
     place({ ...data, tagline: "x".repeat(81) }, randomUUID()),
   ).rejects.toThrow();
   await expect(
-    place({ ...data, cents: 499 }, randomUUID()),
+    place({ ...data, cents: 99 }, randomUUID()),
   ).rejects.toMatchObject({ status: 409 });
   const results = await Promise.allSettled(
     Array.from({ length: 14 }, () => place(data, randomUUID())),
   );
-  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+  expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(14);
+  const [leader] = await db`select product_slug from bids where auction_id=${a.id} and winner`;
+  const target = { ...data, targetSlug: leader.product_slug };
   await expect(
-    place({ ...data, cents: 599 }, randomUUID()),
+    place({ ...target, cents: 599 }, randomUUID()),
   ).rejects.toMatchObject({ status: 409 });
-  await place({ ...data, cents: 600 }, randomUUID());
+  await place({ ...target, cents: 600 }, randomUUID());
   const rows =
     await db`select cents,tagline,logo from bids where auction_id=${a.id} order by cents desc`;
-  expect(rows.map((b) => b.cents)).toEqual([600, 500]);
+  expect(rows.map((b) => b.cents)).toEqual([600, ...Array(14).fill(500)]);
   expect(rows[0].tagline).toBe(data.tagline);
   await settle(a.id);
   const current =
@@ -479,7 +481,7 @@ it("fulfills a signed Dodo payment once when the return and duplicate webhooks r
     expect(sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: data.email,
-        subject: "You've been outbid on SlotBid — New Tool just took #1",
+        subject: "You've been outbid on Bidapest — New Tool just took #1",
       }),
       { idempotencyKey: jobs[0].id },
     );

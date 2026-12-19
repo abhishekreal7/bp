@@ -2,7 +2,7 @@ import { Inngest } from "inngest";
 import { serve } from "inngest/next";
 import { expireCheckouts } from "@/lib/auction-engine/checkout";
 import { ensureRound } from "@/lib/showcase";
-import { db } from "@/lib/db";
+import { db, local } from "@/lib/db";
 import { closeDue, dispatch, sweep } from "@/lib/settlement/jobs";
 import { queueMondayDigest } from "@/lib/newsletter";
 const client = new Inngest({ id: "slotbid" });
@@ -18,7 +18,7 @@ const close = client.createFunction(
     );
     await Promise.all(ids.map((id) => step.run(id, () => closeDue(id))));
     await step.run("checkout-recovery", expireCheckouts);
-    if (process.env.SHOWCASE_ORG_ID)
+    if (!local)
       await step.run("open-next", async () => {
         await ensureRound();
       });

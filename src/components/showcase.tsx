@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef, type ComponentProps } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   Crown,
   Gavel,
@@ -646,11 +645,12 @@ export default function Showcase({
   );
   const previewDomain = claimWebsite.success ? productDomain(claimWebsite.data) : "";
   const claimCents = listingMinimumCents + extraBid;
-  const claimDisabled = reserved || (!demo && !board.connected);
+  const biddingUnavailable = !demo && !board.connected;
+  const claimDisabled = reserved || biddingUnavailable;
   const claimCategories = [
     ...new Set([...categories, "AI", "Developer tools", "Marketing", "Productivity", "Other"]),
   ].sort((left, right) => left.localeCompare(right));
-  const cta = setupPending
+  const cta = biddingUnavailable
     ? "Bidding opens soon"
     : reserved
       ? "Reserved"
@@ -673,7 +673,7 @@ export default function Showcase({
       <button
         className="lbPrimary"
         aria-describedby="board-payment-note"
-        disabled={reserved || (!demo && !board.connected)}
+        disabled={claimDisabled}
         onClick={() => bid()}
       >
         <Gavel />
@@ -681,7 +681,7 @@ export default function Showcase({
         <ArrowRight />
       </button>
       <small id="board-payment-note">
-        {setupPending ? "You can browse listings now" : oneTimePaymentNote}
+        {biddingUnavailable ? "You can browse listings now" : oneTimePaymentNote}
       </small>
     </div>
   );
@@ -777,7 +777,13 @@ export default function Showcase({
               className="lbPrimary"
               disabled={claimDisabled || !amount.safeParse(claimCents).success}
             >
-              {setupPending ? "Bidding opens soon" : reserved ? "Reserved" : demo ? "Preview bid" : "Place a bid"}
+              {biddingUnavailable
+                ? "Bidding opens soon"
+                : reserved
+                  ? "Reserved"
+                  : demo
+                    ? "Preview bid"
+                    : "Place a bid"}
               <ArrowRight aria-hidden="true" />
             </button>
           </div>
@@ -1123,9 +1129,6 @@ export default function Showcase({
                   ? "Test mode"
                   : "SaaS leaderboard"}
           </span>
-          <a href="/dashboard#embed-api">
-            Embed this board <ArrowUpRight />
-          </a>
           <a href="/badges">Website badges</a>
           <a href="/terms">Listing terms</a>
         </footer>

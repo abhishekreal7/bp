@@ -2,9 +2,10 @@ import { dodo, merchant } from "@/lib/dodo";
 import { verifyCheckout } from "@/lib/auction-engine/checkout";
 import { recordRefund } from "@/lib/settlement";
 import { db } from "@/lib/db";
+import { showcaseOwner } from "@/lib/showcase-owner";
 export async function POST(r: Request) {
   const owner =
-    new URL(r.url).searchParams.get("publisher") || process.env.SHOWCASE_ORG_ID;
+    new URL(r.url).searchParams.get("publisher") || showcaseOwner();
   if (!owner || !merchant(owner))
     return new Response("Unknown merchant", { status: 404 });
   const id = r.headers.get("webhook-id");
@@ -18,7 +19,7 @@ export async function POST(r: Request) {
     return new Response("Invalid signature", { status: 400 });
   }
   const key =
-    owner === process.env.SHOWCASE_ORG_ID
+    owner === showcaseOwner()
       ? "dodo:" + id
       : "dodo:" + owner + ":" + id;
   if ((await db`select 1 from webhook_events where id=${key}`).length)

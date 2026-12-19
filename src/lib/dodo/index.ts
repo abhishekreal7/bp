@@ -1,6 +1,7 @@
 import DodoPayments from "dodopayments";
 import { z } from "zod";
 import { requireThat, Problem } from "../db";
+import { showcaseOwner } from "../showcase-owner";
 const credentials = z.object({
   apiKey: z.string().min(1),
   webhookKey: z.string().min(1),
@@ -10,9 +11,9 @@ const credentials = z.object({
 });
 // Only the configured owner can use the default merchant account. Never
 // substitute platform credentials when another publisher is unconfigured.
-export function merchant(owner = process.env.SHOWCASE_ORG_ID) {
+export function merchant(owner = showcaseOwner()) {
   if (!owner || !process.env.APP_URL) return;
-  const primary = owner === process.env.SHOWCASE_ORG_ID;
+  const primary = owner === showcaseOwner();
   let raw: unknown;
   if (primary)
     raw = {
@@ -36,7 +37,7 @@ export function dodoReady() {
   return !!merchant()?.spotlightProductId;
 }
 const clients = new Map<string, { config: string; client: DodoPayments }>();
-export function dodo(owner = process.env.SHOWCASE_ORG_ID) {
+export function dodo(owner = showcaseOwner()) {
   const m = merchant(owner);
   requireThat(
     owner && m,

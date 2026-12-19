@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Resend } from "resend";
-import { db, local, requireThat, sandboxId, type Tx } from "./db";
+import { db, local, requireThat, type Tx } from "./db";
+import { lockShowcaseWorkspace } from "./showcase-owner";
 import { absolute } from "./archive";
 
 const secret = () => randomBytes(32).toString("base64url");
@@ -12,13 +13,6 @@ const emailReady = () =>
     process.env.RESEND_API_KEY && process.env.MAIL_FROM && process.env.APP_URL,
   );
 
-async function newsletterOrg(t: Tx) {
-  const [row] = await t`select id from organizations where
-    ${local ? t`id=${sandboxId}` : t`external_id=${process.env.SHOWCASE_ORG_ID ?? ""} and not sandbox`}`;
-  requireThat(row, "Newsletter workspace unavailable", 503);
-  return row.id;
-}
-
 export async function subscribeNewsletter(email: string) {
   requireThat(
     local || emailReady(),
@@ -26,7 +20,7 @@ export async function subscribeNewsletter(email: string) {
     503,
   );
   await db.begin(async (t) => {
-    const org = await newsletterOrg(t);
+    const org = await lockShowcaseWorkspace(t);
     const token = secret();
     const [subscriber] =
       await t`insert into newsletter_subscribers(email, confirmation_hash, confirmation_until, unsubscribe_token)
@@ -192,7 +186,7 @@ export async function prepareDigest(t: Tx, monday: Date) {
     top,
   }));
   await t`update newsletter_issues set subject=${subject},entries=${t.json(entries)} where monday=${monday}`;
-  const org = await newsletterOrg(t);
+    const org = await lockShowcaseWorkspace(t);
   await t`insert into outbox(org_id,kind,payload)
       select ${org},'newsletter.digest',jsonb_build_object('subscriber',id,'subject',${subject}::text,'text',${text}::text)
       from newsletter_subscribers where id in ${t(subscribers.map((s) => s.id))}`;
