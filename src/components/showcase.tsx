@@ -862,6 +862,14 @@ export default function Showcase({
                   if ("site" in item) {
                     const { site } = item;
                     const archived = item.kind === "archive" ? item.site : null;
+                    const placementTarget =
+                      item.kind === "starter"
+                        ? {
+                            starterDomain: item.site.domain,
+                            name: item.site.name,
+                            minimum: item.cents + rankIncrement,
+                          }
+                        : undefined;
                     const anchor = featuredAnchor(site.domain);
                     const destination = {
                       href: archived
@@ -913,16 +921,29 @@ export default function Showcase({
                               />
                             </span>
                           </span>
+                          {item.kind === "starter" && (
+                            <span
+                              className="lbPrice"
+                              title="Starting placement amount"
+                              aria-label={`Starting placement amount ${money(item.cents)}`}
+                            >
+                              {money(item.cents)}
+                            </span>
+                          )}
                         </a>
                         <div className="lbRowActions">
-                          <a className="lbVisit" {...destination}>
-                            {archived ? "Details" : "Visit site"}
-                            {archived ? (
-                              <ArrowRight aria-hidden="true" />
-                            ) : (
-                              <ArrowUpRight aria-hidden="true" />
-                            )}
-                          </a>
+                          {placementTarget ? (
+                            <RowBid
+                              cents={placementTarget.minimum}
+                              aria-label={`Outbid ${placementTarget.name} for ${money(placementTarget.minimum)}`}
+                              disabled={claimDisabled}
+                              onClick={() => bid(placementTarget)}
+                            />
+                          ) : (
+                            <a className="lbVisit" {...destination}>
+                              Details <ArrowRight aria-hidden="true" />
+                            </a>
+                          )}
                         </div>
                       </li>
                     );
