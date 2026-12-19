@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Newspaper } from "lucide-react";
 import { Archive } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
 import { founderUpdates } from "@/lib/archive";
@@ -6,8 +6,28 @@ import { founderUpdates } from "@/lib/archive";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Founder Newsletter | Bidapest",
-  description: "Read product updates from founders listed on Bidapest.",
+  description: "Read founder updates and practical launch notes from Bidapest.",
 };
+
+const editorialPosts = [
+  {
+    slug: "write-a-launch-update",
+    title: "What to write in your first launch update",
+    body: "Open with what you shipped and who it helps. Give readers one concrete example they can try, then share the next thing you’re working on. If you’re looking for feedback, ask one specific question so readers know how to help.",
+  },
+  {
+    slug: "make-your-listing-count",
+    title: "Make your listing count beyond launch day",
+    body: "Use a tagline that explains the job your product does, and send readers to a page where they can see it in action. Your product keeps its profile when its rank changes, so you can keep sharing the same link in future updates.",
+    link: { href: "/directory", label: "Browse the product directory" },
+  },
+  {
+    slug: "inside-the-weekly-digest",
+    title: "What goes into the Monday digest",
+    body: "The weekly digest rounds up products that reached #1 and newly published paid listings. When there’s something new to share, subscribers get an email on Monday. Past issues stay available on the site.",
+    link: { href: "/digest", label: "Explore the Weekly Digest" },
+  },
+];
 
 export default async function FoundersPage() {
   const updates = await founderUpdates();
@@ -16,48 +36,57 @@ export default async function FoundersPage() {
       <div className="lbIntro">
         <div>
           <h1>Founder Newsletter</h1>
-          <p>
-            Launches, milestones, and product updates in founders’ own words.
-          </p>
+          <p>Launches, milestones, and practical notes for founders.</p>
         </div>
         <a className="lbSecondary" href="/manage#founder-update">
           Publish an update <ArrowRight aria-hidden="true" />
         </a>
       </div>
-      <section aria-label="Founder updates" className="lbPublicationFeed">
-        {updates.length ? (
-          updates.map((update) => (
+      <div className="lbPublicationFeed">
+        {updates.length > 0 && (
+          <section aria-label="Founder updates" className="lbPublicationFeed">
+            {updates.map((update) => (
+              <article
+                className="lbPublicationCard"
+                key={update.slug}
+                id={"update-" + update.slug}
+              >
+                <div className="lbFounderByline">
+                  <span className="lbMark">
+                    <Avatar product={update} />
+                  </span>
+                  <a href={"/p/" + update.slug}>{update.name}</a>
+                  <time dateTime={update.updated_at.toISOString()}>
+                    {update.updated_at.toLocaleDateString("en-US", {
+                      dateStyle: "medium",
+                      timeZone: "UTC",
+                    })}
+                  </time>
+                </div>
+                <h2>{update.title}</h2>
+                <p className="lbFounderText">{update.body}</p>
+              </article>
+            ))}
+          </section>
+        )}
+        <section aria-label="From Bidapest" className="lbPublicationFeed">
+          {editorialPosts.map((post) => (
             <article
               className="lbPublicationCard"
-              key={update.slug}
-              id={"update-" + update.slug}
+              key={post.slug}
+              id={post.slug}
             >
               <div className="lbFounderByline">
-                <span className="lbMark">
-                  <Avatar product={update} />
-                </span>
-                <a href={"/p/" + update.slug}>{update.name}</a>
-                <time dateTime={update.updated_at.toISOString()}>
-                  {update.updated_at.toLocaleDateString("en-US", {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
-                  })}
-                </time>
+                <Newspaper size={16} aria-hidden="true" />
+                <span>Bidapest editorial</span>
               </div>
-              <h2>{update.title}</h2>
-              <p className="lbFounderText">{update.body}</p>
+              <h2>{post.title}</h2>
+              <p className="lbFounderText">{post.body}</p>
+              {post.link && <a href={post.link.href}>{post.link.label}</a>}
             </article>
-          ))
-        ) : (
-          <div className="lbPublicationCard">
-            <h2>No founder updates yet</h2>
-            <p>
-              Listed founders can use the private link in their payment email to
-              publish their first update.
-            </p>
-          </div>
-        )}
-      </section>
+          ))}
+        </section>
+      </div>
     </Archive>
   );
 }
