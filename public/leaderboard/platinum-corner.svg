@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="36" viewBox="0 0 180 36">
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#82511f"/>
+      <stop offset=".13" stop-color="#d5a14b"/>
+      <stop offset=".24" stop-color="#865120"/>
+      <stop offset=".43" stop-color="#ddad59"/>
+      <stop offset=".58" stop-color="#966124"/>
+      <stop offset=".81" stop-color="#e2bd75"/>
+      <stop offset="1" stop-color="#98601c" stop-opacity="0"/>
+    </linearGradient>
+    <g id="vine" fill="none" stroke-linecap="round">
+      <path d="M5 35C12 15-1 5 22 5H178M5 35Q4 11 23 9C43 7 47 20 69 11S100 4 122 10Q133 13 142 7" stroke-width="1.25"/>
+      <path d="M1 30C16 26 4 10 25 9S55 2 75 9S104 5 111 3M13 18C15 7 33 3 44 7S62 17 71 16M6 13Q24 0 44 3T90 8"/>
+      <path d="M8 24C13 11 30 10 26 19C24 23 18 19 22 17M28 9C18 6 23 0 28 3Q31 6 27 6M57 13C68 11 65 5 61 7Q58 9 61 10M78 10Q90 16 99 8" stroke-width=".95"/>
+    </g>
+  </defs>
+  <g>
+  <use href="#vine" stroke="white" y="1"/>
+  <use href="#vine" stroke="url(#metal)"/>
+  <path fill="#9d682b" d="M14 13Q6 10 13 6Q11 10 14 13M39 9Q34 16 29 12Q33 12 39 9M41 10Q38 16 33 16Q38 13 41 10M5 21Q0 17 3 13ZM113 8Q122 7 129 13Q121 10 113 8"/>
+  <path fill="#947045" d="M101 4l2 3 4 1-4 1-2 3-2-3-4-1 4-1z"/>
+  </g>
+
+</svg>

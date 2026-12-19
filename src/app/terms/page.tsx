@@ -1,0 +1,44 @@
+import { Archive } from "@/components/archive";
+
+export const metadata = { title: "Listing terms | Bidapest" };
+
+export default function Terms() {
+  return (
+    <Archive>
+      <div className="lbIntro">
+        <h1>Listing terms</h1>
+      </div>
+      <section className="aboutProduct">
+        <h2>What you can list</h2>
+        <p>
+          Submit a product or website you have permission to promote. Listings
+          and their destinations must accurately describe the product and be
+          suitable for a general audience.
+        </p>
+        <p>
+          Spam, gambling and casino links, crypto scams, phishing, malware,
+          deceptive redirects, impersonation, and sexually explicit content are
+          prohibited. These rules also apply to logos and later edits.
+        </p>
+      </section>
+      <section className="aboutProduct">
+        <h2>Removal and refunds</h2>
+        <p>
+          Bidapest may hide or remove a listing, suspend its access, or block its
+          destination if it violates these rules. Bidapest may issue a refund
+          through Dodo Payments. Hiding a listing does not automatically
+          initiate a refund. This policy does not limit applicable consumer
+          rights.
+        </p>
+      </section>
+      <section className="aboutProduct">
+        <h2>Paid placement</h2>
+        <p>
+          Confirmed bids determine leaderboard rank. The spotlight belongs to
+          the highest paid eligible bid and can change whenever another product
+          outbids it. Being outbid does not trigger a refund.
+        </p>
+      </section>
+    </Archive>
+  );
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="33" viewBox="0 0 44 33">
+  <defs>
+    <linearGradient id="roll">
+      <stop stop-color="#778191"/><stop offset=".24" stop-color="white"/><stop offset=".55" stop-color="#b9c0ca"/><stop offset=".8" stop-color="#f6f9ff"/><stop offset="1" stop-color="#646e7e"/>
+    </linearGradient>
+  </defs>
+  <path d="M7 33Q7 25 2 14C-5-4 34-2 28 12C25 19 12 14 16 8C19 4 25 9 21 10Q20 8 19 10C20 14 28 9 22 6Q11 2 14 17H44V20H14Q9 20 10 33Z" fill="url(#roll)" stroke="#545c6b" stroke-linejoin="round"/>
+  <path d="M3 14Q6 18 15 18H44M8 12Q7 4 18 3" fill="none" stroke="#7c8490"/>
+</svg>

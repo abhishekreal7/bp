@@ -1,0 +1,1 @@
+ALTER TABLE "payments" ADD COLUMN "confirmed_live" boolean DEFAULT false NOT NULL;

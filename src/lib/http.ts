@@ -1,0 +1,71 @@
+import { z } from "zod";
+import { Problem, requireThat, local } from "./db";
+import { Redis } from "@upstash/redis";
+import { Ratelimit } from "@upstash/ratelimit";
+export const redis = process.env.UPSTASH_REDIS_REST_URL
+  ? Redis.fromEnv()
+  : null;
+const limit =
+  redis &&
+  new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(20, "1 m") });
+const buckets = new Map<string, number[]>();
+export async function protect(req: Request, live: boolean, challenge?: string) {
+  const ip =
+    req.headers.get("x-real-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0] ||
+    "localhost";
+  if (limit)
+    requireThat((await limit.limit(ip)).success, "Too many attempts", 429);
+  else {
+    requireThat(local && !live, "Rate limiting unavailable", 503);
+    const recent = (buckets.get(ip) || []).filter(
+      (t) => Date.now() - t < 60000,
+    );
+    requireThat(recent.length < 40, "Too many attempts", 429);
+    buckets.set(ip, [...recent, Date.now()]);
+  }
+  if (live && challenge !== undefined) {
+    requireThat(
+      challenge && process.env.TURNSTILE_SECRET,
+      "Complete bot protection",
+    );
+    const result = await fetch(
+      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+      {
+        method: "POST",
+        body: new URLSearchParams({
+          secret: process.env.TURNSTILE_SECRET,
+          response: challenge,
+        }),
+      },
+    );
+    const verified = await result.json();
+    requireThat(
+      verified.success &&
+        verified.hostname === new URL(process.env.APP_URL!).hostname,
+      "Bot verification failed",
+    );
+  }
+}
+export async function handle(fn: () => Promise<unknown>) {
+  try {
+    return Response.json(await fn(), {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (e) {
+    if (e instanceof z.ZodError)
+      return Response.json(
+        { error: e.issues[0].path.join(".") + " " + e.issues[0].message },
+        { status: 400 },
+      );
+    if (e instanceof Problem)
+      return Response.json({ error: e.message }, { status: e.status });
+    console.error(e);
+    if (process.env.SENTRY_DSN)
+      (await import("@sentry/node")).captureException(e);
+    return Response.json(
+      { error: "Request failed. Please retry." },
+      { status: 500 },
+    );
+  }
+}

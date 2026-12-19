@@ -1,0 +1,10 @@
+node_modules
+.next
+.prod
+*.tsbuildinfo
+.env*
+!.env.example
+.local
+*.log
+coverage
+next-env.d.ts

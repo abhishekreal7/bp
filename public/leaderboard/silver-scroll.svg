@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="23" viewBox="0 0 240 23">
+  <defs>
+    <linearGradient id="steel" x2="0" y2="1">
+      <stop stop-color="#fffeff"/><stop offset=".32" stop-color="#bcc4d1"/>
+      <stop offset=".53" stop-color="#f8fbff"/><stop offset=".85" stop-color="#929ba9"/><stop offset="1" stop-color="#525968"/>
+    </linearGradient>
+    <g id="wing" fill="url(#steel)" stroke="#535c6a" stroke-width=".9">
+      <path d="M1 22C49 21 77-5 116 14L120 22Z"/>
+      <path d="M25 21C62 16 79 1 109 14Q86 7 64 17L48 21Z"/>
+      <path d="M111 22C96 22 104 11 106 17C105 12 97 16 100 21C94 18 95 10 104 11C114 11 116 20 111 22Z"/>
+      <path d="M97 12C82 6 82 22 92 20C98 19 95 13 91 15Q94 16 91 18C86 18 89 10 97 12Z"/>
+      <path d="M86 13Q82 22 74 18L80 16Q72 20 65 19Q77 14 86 13Z"/>
+      <path d="M118 19Q96 1 112 7Q108 0 119 8Z"/>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(240 0) scale(-1 1)"/>
+  <path d="M120 1Q110 5 120 18Q130 5 120 1ZM111 21Q120 10 129 21Z" fill="url(#steel)" stroke="#535c6a"/>
+  <path d="M120 4V13M110 9L116 15M130 9L124 15" stroke="#737988"/>
+</svg>
