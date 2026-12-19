@@ -34,7 +34,11 @@ export function merchant(owner = showcaseOwner()) {
   if (result.success) return result.data;
 }
 export function dodoReady() {
-  return !!merchant()?.spotlightProductId;
+  const config = merchant();
+  return !!config?.spotlightProductId && !spotlightCheckoutPaused(config.mode);
+}
+export function spotlightCheckoutPaused(mode: string) {
+  return mode === "live_mode" && process.env.DODO_LIVE_BIDS_PAUSED === "1";
 }
 const clients = new Map<string, { config: string; client: DodoPayments }>();
 export function dodo(owner = showcaseOwner()) {

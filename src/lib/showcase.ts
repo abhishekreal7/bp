@@ -3,6 +3,7 @@ import { lockShowcaseWorkspace } from "./showcase-owner";
 import { listingMinimumCents, rankIncrement, type Auction } from "./shared";
 
 import { dodoReady } from "./dodo";
+import { rateLimitReady } from "./http";
 export type Product = {
   id: string | null;
   name: string | null;
@@ -110,8 +111,7 @@ export async function board(): Promise<Board> {
     a.sandbox ||
     !!(
       dodoReady() &&
-      process.env.UPSTASH_REDIS_REST_URL &&
-      process.env.UPSTASH_REDIS_REST_TOKEN &&
+      rateLimitReady() &&
       process.env.TURNSTILE_SECRET &&
       process.env.NEXT_PUBLIC_TURNSTILE_KEY &&
       process.env.APP_URL

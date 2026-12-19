@@ -2,20 +2,41 @@ import { z } from "zod";
 import { Problem, requireThat, local } from "./db";
 import { Redis } from "@upstash/redis";
 import { Ratelimit } from "@upstash/ratelimit";
-export const redis = process.env.UPSTASH_REDIS_REST_URL
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+
+type WorkerRateLimit = {
+  limit(input: { key: string }): Promise<{ success: boolean }>;
+};
+
+export const redis = process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
   ? Redis.fromEnv()
   : null;
 const limit =
   redis &&
   new Ratelimit({ redis, limiter: Ratelimit.slidingWindow(20, "1 m") });
 const buckets = new Map<string, number[]>();
+
+function workerRateLimit() {
+  if (process.env.CLOUDFLARE_WORKER !== "1") return;
+  const { env } = getCloudflareContext();
+  return (env as { BIDAPEST_RATE_LIMIT?: WorkerRateLimit }).BIDAPEST_RATE_LIMIT;
+}
+
+export function rateLimitReady() {
+  return !!(limit || workerRateLimit());
+}
+
 export async function protect(req: Request, live: boolean, challenge?: string) {
+  const worker = workerRateLimit();
   const ip =
+    (worker && req.headers.get("cf-connecting-ip")) ||
     req.headers.get("x-real-ip") ||
     req.headers.get("x-forwarded-for")?.split(",")[0] ||
     "localhost";
   if (limit)
     requireThat((await limit.limit(ip)).success, "Too many attempts", 429);
+  else if (worker)
+    requireThat((await worker.limit({ key: ip })).success, "Too many attempts", 429);
   else {
     requireThat(local && !live, "Rate limiting unavailable", 503);
     const recent = (buckets.get(ip) || []).filter(

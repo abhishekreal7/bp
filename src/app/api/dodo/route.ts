@@ -38,16 +38,21 @@ export async function POST(r: Request) {
       const session = event.data.checkout_session_id;
       if (!session)
         return new Response("Missing checkout session", { status: 422 });
-      await verifyCheckout(
-        session,
-        undefined,
-        event.type === "payment.succeeded" ? event.data.payment_id : undefined,
-        owner,
-      );
+      // A merchant can send events for other brands to the same webhook.
+      const [known] = await db`select 1 from spotlight_checkouts where session=${session}`;
+      if (known)
+        await verifyCheckout(
+          session,
+          undefined,
+          event.type === "payment.succeeded" ? event.data.payment_id : undefined,
+          owner,
+        );
     }
   }
-  if (event.type === "refund.succeeded" || event.type === "refund.failed")
-    await recordRefund(owner, event.data.refund_id);
+  if (event.type === "refund.succeeded" || event.type === "refund.failed") {
+    const [known] = await db`select 1 from payments where intent=${event.data.payment_id}`;
+    if (known) await recordRefund(owner, event.data.refund_id);
+  }
   if (event.type.startsWith("dispute.")) {
     const payment = (event.data as { payment_id?: string }).payment_id;
     if (payment)

@@ -7,6 +7,13 @@
   "workers_dev": true,
   "keep_vars": true,
   "vars": { "CLOUDFLARE_WORKER": "1" },
+  "ratelimits": [
+    {
+      "name": "BIDAPEST_RATE_LIMIT",
+      "namespace_id": "6439081",
+      "simple": { "limit": 20, "period": 60 }
+    }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

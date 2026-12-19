@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { createHmac } from "node:crypto";
 import { db, base, requireThat, type Tx } from "../db";
-import { checkProduct, merchant, dodo, refundDodo } from "../dodo";
+import { checkProduct, merchant, dodo, refundDodo, spotlightCheckoutPaused } from "../dodo";
 import { bidInput, listingMinimumCents, rankIncrement, type BidInput } from "../shared";
 import { change, enqueue, lock, type Result } from "./index";
 import { issueListingLink } from "../listing-access";
@@ -80,6 +80,8 @@ async function createSession(
   const owner: string = a.external_id;
   const m = owner && merchant(owner);
   requireThat(m, "Configure Dodo Payments for this publisher", 503);
+  if (kind === "spotlight")
+    requireThat(!spotlightCheckoutPaused(m.mode), "Live bidding is not open yet", 503);
   const product = kind === "spotlight" ? m.spotlightProductId : m.productId;
   requireThat(product, "Missing Dodo product", 503);
   if (kind === "spotlight") await checkProduct(owner, data.cents, product);
