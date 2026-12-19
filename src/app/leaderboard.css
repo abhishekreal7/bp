@@ -1093,6 +1093,22 @@
 .lbInfo h3 {
   font-weight: 590;
 }
+.lbEditorialLinks a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--blue);
+  font-size: 14px;
+}
+.lbEditorialLinks a:hover {
+  text-decoration: underline;
+}
+.lbEditorialLinks svg {
+  width: 15px;
+  height: 15px;
+}
 .lbInfo p {
   font-size: 13px;
   margin-top: 5px;

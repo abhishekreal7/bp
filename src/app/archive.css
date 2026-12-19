@@ -106,8 +106,84 @@
   overflow-wrap: anywhere;
   font-size: 15px;
 }
+.spotlightGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.spotlightPreview,
+.spotlightArticle {
+  padding: clamp(20px, 4vw, 36px);
+}
+.spotlightPreview {
+  display: flex;
+  flex-direction: column;
+}
+.spotlightPreview .lbFounderByline,
+.spotlightArticle .lbFounderByline {
+  color: var(--gray);
+  font-size: 13px;
+}
+.spotlightPreview .lbFounderByline strong,
+.spotlightArticle .lbFounderByline strong {
+  color: var(--ink);
+}
+.spotlightPreview h2 a {
+  color: var(--ink);
+  font-size: inherit;
+  font-weight: inherit;
+}
+.spotlightPreview p {
+  flex-grow: 1;
+}
+.spotlightActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 20px;
+}
+.spotlightActions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.spotlightActions a.lbPrimary {
+  color: white;
+}
+.spotlightActions svg {
+  width: 16px;
+}
+.spotlightBack {
+  width: fit-content;
+}
+.spotlightArticle {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.spotlightArticle h1 {
+  margin-block: 16px 10px;
+  font-size: clamp(30px, 5vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -0.045em;
+}
+.spotlightArticle p {
+  max-width: 66ch;
+  line-height: 1.65;
+}
+.spotlightBody {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid var(--edge);
+}
+.spotlightShareUrl {
+  width: min(100%, 420px);
+}
 @media (max-width: 760px) {
-  .lbPublicationLayout {
+  .lbPublicationLayout,
+  .spotlightGrid {
     grid-template-columns: minmax(0, 1fr);
   }
   .lbPublicationLayout > .lbNewsletter {

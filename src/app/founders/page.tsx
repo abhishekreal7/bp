@@ -1,7 +1,12 @@
-import { ArrowRight, Newspaper } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Newspaper } from "lucide-react";
 import { Archive } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
 import { founderUpdates } from "@/lib/archive";
+import {
+  spotlightDestination,
+  spotlightPath,
+  spotlights,
+} from "@/lib/spotlights";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -10,18 +15,6 @@ export const metadata = {
 };
 
 const editorialPosts = [
-  {
-    slug: "buyerwatch-spotlight",
-    title: "BuyerWatch: Find conversations where people are ready to buy",
-    body: "A founder asking for a recommendation or looking for an alternative is giving you a clearer signal than a casual mention. BuyerWatch helps you find those conversations on Reddit, Bluesky, and X. Start with one problem your product solves, then read the thread before jumping in. An answer that addresses the question gives people a reason to hear from you.",
-    link: { href: "https://www.buyerwatch.co/", label: "Visit BuyerWatch" },
-  },
-  {
-    slug: "ikerala-spotlight",
-    title: "iKerala: Local news from across Kerala, in Malayalam",
-    body: "iKerala is a Malayalam news site with local coverage from across Kerala. Its focus gives readers a place to follow stories closer to home in the language they use every day. For founders building a publication, it’s a useful example of how choosing whom you serve can make the purpose of a site clear at a glance.",
-    link: { href: "https://ikerala.in/", label: "Visit iKerala" },
-  },
   {
     slug: "write-a-launch-update",
     title: "What to write in your first launch update",
@@ -55,6 +48,42 @@ export default async function FoundersPage() {
         </a>
       </div>
       <div className="lbPublicationFeed">
+        <section aria-label="Product spotlights" className="spotlightGrid">
+          {spotlights.map((post) => (
+            <article
+              className="lbPublicationCard spotlightPreview"
+              key={post.slug}
+              id={post.slug}
+            >
+              <div className="lbFounderByline">
+                <span className="lbMark">
+                  <Avatar product={post.product} />
+                </span>
+                <strong>{post.product.name}</strong>
+                <span>Bidapest editorial</span>
+              </div>
+              <h2>
+                <a href={spotlightPath(post.slug)}>{post.title}</a>
+              </h2>
+              <p>{post.description}</p>
+              <div className="spotlightActions">
+                <a
+                  className="lbPrimary"
+                  href={spotlightDestination(post)}
+                  rel="sponsored"
+                >
+                  {post.cta} <ArrowUpRight aria-hidden="true" />
+                </a>
+                <a
+                  href={spotlightPath(post.slug)}
+                  aria-label={`Read the ${post.product.name} spotlight`}
+                >
+                  Read the spotlight <ArrowRight aria-hidden="true" />
+                </a>
+              </div>
+            </article>
+          ))}
+        </section>
         {updates.length > 0 && (
           <section aria-label="Founder updates" className="lbPublicationFeed">
             {updates.map((update) => (
