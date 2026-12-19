@@ -1091,13 +1091,6 @@ export default function Showcase({
               {!demo && boardBid}
             </section>
             {!demo && <NewsletterSignup />}
-            {!demo && (
-              <section className="lbInfo lbEditorialLinks">
-                <h3>From the Founder Newsletter</h3>
-                <a href="/founders/buyerwatch-spotlight">BuyerWatch <ArrowRight aria-hidden="true" /></a>
-                <a href="/founders/ikerala-spotlight">iKerala <ArrowRight aria-hidden="true" /></a>
-              </section>
-            )}
             {showActivity && (
               <BoardActivity
                 key={demo ? "examples" : a.id}

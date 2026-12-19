@@ -1,12 +1,7 @@
-import { ArrowRight, ArrowUpRight, Newspaper } from "lucide-react";
+import { ArrowRight, Newspaper } from "lucide-react";
 import { Archive } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
 import { founderUpdates } from "@/lib/archive";
-import {
-  spotlightDestination,
-  spotlightPath,
-  spotlights,
-} from "@/lib/spotlights";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -15,6 +10,26 @@ export const metadata = {
 };
 
 const editorialPosts = [
+  {
+    slug: "buyerwatch-spotlight",
+    title: "BuyerWatch: Find people looking for a tool like yours",
+    body: "BuyerWatch finds conversations on Reddit, Bluesky, and X where people are asking for recommendations or looking for alternatives.",
+    link: {
+      href: "https://www.buyerwatch.co/?utm_source=bidapest&utm_medium=referral&utm_campaign=founder_newsletter",
+      label: "Visit BuyerWatch",
+      rel: "sponsored",
+    },
+  },
+  {
+    slug: "ikerala-spotlight",
+    title: "iKerala: Local news from across Kerala, in Malayalam",
+    body: "Follow local stories from across Kerala in Malayalam on iKerala.",
+    link: {
+      href: "https://ikerala.in/?utm_source=bidapest&utm_medium=referral&utm_campaign=founder_newsletter",
+      label: "Read iKerala",
+      rel: "sponsored",
+    },
+  },
   {
     slug: "write-a-launch-update",
     title: "What to write in your first launch update",
@@ -48,42 +63,6 @@ export default async function FoundersPage() {
         </a>
       </div>
       <div className="lbPublicationFeed">
-        <section aria-label="Product spotlights" className="spotlightGrid">
-          {spotlights.map((post) => (
-            <article
-              className="lbPublicationCard spotlightPreview"
-              key={post.slug}
-              id={post.slug}
-            >
-              <div className="lbFounderByline">
-                <span className="lbMark">
-                  <Avatar product={post.product} />
-                </span>
-                <strong>{post.product.name}</strong>
-                <span>Bidapest editorial</span>
-              </div>
-              <h2>
-                <a href={spotlightPath(post.slug)}>{post.title}</a>
-              </h2>
-              <p>{post.description}</p>
-              <div className="spotlightActions">
-                <a
-                  className="lbPrimary"
-                  href={spotlightDestination(post)}
-                  rel="sponsored"
-                >
-                  {post.cta} <ArrowUpRight aria-hidden="true" />
-                </a>
-                <a
-                  href={spotlightPath(post.slug)}
-                  aria-label={`Read the ${post.product.name} spotlight`}
-                >
-                  Read the spotlight <ArrowRight aria-hidden="true" />
-                </a>
-              </div>
-            </article>
-          ))}
-        </section>
         {updates.length > 0 && (
           <section aria-label="Founder updates" className="lbPublicationFeed">
             {updates.map((update) => (
@@ -123,7 +102,11 @@ export default async function FoundersPage() {
               </div>
               <h2>{post.title}</h2>
               <p className="lbFounderText">{post.body}</p>
-              {post.link && <a href={post.link.href}>{post.link.label}</a>}
+              {post.link && (
+                <a href={post.link.href} rel={post.link.rel}>
+                  {post.link.label}
+                </a>
+              )}
             </article>
           ))}
         </section>
