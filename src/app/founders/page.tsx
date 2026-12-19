@@ -11,6 +11,18 @@ export const metadata = {
 
 const editorialPosts = [
   {
+    slug: "buyerwatch-spotlight",
+    title: "BuyerWatch: Find conversations where people are ready to buy",
+    body: "A founder asking for a recommendation or looking for an alternative is giving you a clearer signal than a casual mention. BuyerWatch helps you find those conversations on Reddit, Bluesky, and X. Start with one problem your product solves, then read the thread before jumping in. An answer that addresses the question gives people a reason to hear from you.",
+    link: { href: "https://www.buyerwatch.co/", label: "Visit BuyerWatch" },
+  },
+  {
+    slug: "ikerala-spotlight",
+    title: "iKerala: Local news from across Kerala, in Malayalam",
+    body: "iKerala is a Malayalam news site with local coverage from across Kerala. Its focus gives readers a place to follow stories closer to home in the language they use every day. For founders building a publication, it’s a useful example of how choosing whom you serve can make the purpose of a site clear at a glance.",
+    link: { href: "https://ikerala.in/", label: "Visit iKerala" },
+  },
+  {
     slug: "write-a-launch-update",
     title: "What to write in your first launch update",
     body: "Open with what you shipped and who it helps. Give readers one concrete example they can try, then share the next thing you’re working on. If you’re looking for feedback, ask one specific question so readers know how to help.",
