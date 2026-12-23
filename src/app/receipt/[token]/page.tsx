@@ -40,7 +40,7 @@ export default async function Page({
   searchParams: Promise<{ manage?: string; update?: string }>;
 }) {
   const { token } = await params;
-  if (!z.uuid().safeParse(token)) notFound();
+  if (!z.uuid().safeParse(token).success) notFound();
   const [b] =
     await db`select b.*,s.id slot,s.showcase,s.name placement,a.status,p.state,o.sandbox from bids b join auctions a on a.id=b.auction_id join slots s on s.id=a.slot_id join organizations o on s.org_id=o.id left join payments p on p.bid_id=b.id where token=${token}`;
   if (!b) notFound();
@@ -64,7 +64,7 @@ export default async function Page({
   const [offer] =
     await db`select payload->>'url' url,created_at+interval '30 minutes' deadline from spotlight_checkouts where auction_id=${b.auction_id} and key=${b.key} and state='open' and payload->>'kind'='winner' and created_at>now()-interval '30 minutes'`;
   return (
-    <main className="center">
+    <main className="center theme1">
       <div className="panel pad stack">
         <small>
           {b.sandbox

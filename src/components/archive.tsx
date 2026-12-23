@@ -1,3 +1,4 @@
+import { splitTags } from "@/lib/shared";
 import { ArrowRight, ChevronRight, Crown } from "lucide-react";
 import { PublicHeader } from "./public-header";
 import { Avatar } from "./avatar";
@@ -12,7 +13,7 @@ export function Archive({
   children,
 }: {
   name?: string;
-  page?: "digest" | "founders";
+  page?: "digest" | "founders" | "hall-of-fame";
   children: React.ReactNode;
 }) {
   return (
@@ -31,6 +32,10 @@ export function Archive({
         {children}
         <footer>
           <a href="/directory">Bidapest · Product directory</a>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/refunds">Refunds</a>
+          <a href="/contact">Contact</a>
           <a href="/">
             Leaderboard <ArrowRight />
           </a>
@@ -61,7 +66,7 @@ export function ProductGrid({ items }: { items: Listing[] }) {
           <h3>{item.name}</h3>
           <p>{item.tagline}</p>
           <div className="lbSpotlightBadges">
-            <small className="categoryBadge">{item.category}</small>
+            {splitTags(item.category).map(tag => <small className="categoryBadge" key={tag}>{tag}</small>)}
             {item.early_backer && <EarlyBackerBadge />}
           </div>
         </a>

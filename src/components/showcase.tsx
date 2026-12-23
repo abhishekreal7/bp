@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, type ComponentProps } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
   ChevronDown,
   Crown,
   Gavel,
@@ -10,14 +11,7 @@ import {
   Link2,
   Pin,
   Clock3,
-  AudioLines,
-  Blocks,
   Layers,
-  Orbit,
-  Feather,
-  Compass,
-  Diamond,
-  Gem,
   Medal,
   Search,
   Star,
@@ -40,10 +34,17 @@ import {
 import { Avatar } from "./avatar";
 import { EarlyBackerBadge } from "./early-backer";
 import { NewsletterSignup } from "./newsletter";
+import { FreeBadgeForm } from "./free-badge-form";
+import { badgeSnippet } from "@/lib/badge";
 import type { Board, BoardEvent, Product } from "@/lib/showcase";
 import { amount, listingMinimumCents, money, rankIncrement, website } from "@/lib/shared";
 import { Modal, useLive, request } from "./ui";
 import { PublicHeader } from "./public-header";
+import { TagPicker } from "./tag-picker";
+import { splitTags } from "@/lib/shared";
+import { samples } from "@/lib/showcase-samples";
+import type { Rating } from "@/lib/product-reviews";
+import { SAMPLE_BANNER_POOL, isValidBannerStyle } from "@/lib/banner-styles";
 import { ClaimCrown } from "./claim-crown";
 import { Checkout } from "./widget";
 const price = (c: number) =>
@@ -54,78 +55,20 @@ const price = (c: number) =>
   });
 const oneTimePaymentNote = "Pay once • No subscription";
 const previewPaymentNote = "No payment in preview";
-const samples = [
-  [
-    "Wavekit",
-    "Turn customer calls into searchable product insights.",
-    "AI & Audio",
-    4500,
-    AudioLines,
-    "#6454eb",
-    "Find recurring requests across interviews and share clips with your team.",
-    1240,
-  ],
-  [
-    "Stacklane",
-    "A visual workspace for planning software releases.",
-    "Productivity",
-    3500,
-    Layers,
-    "#1674ed",
-    "Map dependencies, assign owners and track every launch in one view.",
-    986,
-  ],
-  [
-    "Emberly",
-    "Send beautiful product emails with a few lines of code.",
-    "Marketing",
-    2700,
-    Feather,
-    "#fa683d",
-    "Build onboarding sequences and see which messages bring users back.",
-    748,
-  ],
-  [
-    "Orbitnote",
-    "A shared notebook for distributed teams.",
-    "Collaboration",
-    2000,
-    Orbit,
-    "#088878",
-    "Keep meeting notes, decisions and action items in sync across time zones.",
-    512,
-  ],
-  [
-    "Blocksmith",
-    "Build internal tools from reusable components.",
-    "Developer tools",
-    1500,
-    Blocks,
-    "#20283b",
-    "Connect your database and assemble admin panels without boilerplate.",
-    384,
-  ],
-  [
-    "Northpath",
-    "Find the moments that drive customer retention.",
-    "Analytics",
-    1000,
-    Compass,
-    "#d84684",
-    "Compare cohorts and trace the paths your most loyal customers take.",
-    262,
-  ],
-  [
-    "Facetly",
-    "Collect design feedback in one place.",
-    "Design",
-    500,
-    Diamond,
-    "#8060cf",
-    "Pin comments to mockups and turn client feedback into tasks.",
-    155,
-  ],
-] as const;
+const PAGE_SIZE = 100;
+function pageWindow(current: number, total: number): Array<number | "ellipsis"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: Array<number | "ellipsis"> = [1];
+  const start = Math.max(2, current - 2);
+  const end = Math.min(total - 1, current + 2);
+  if (start > 2) pages.push("ellipsis");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("ellipsis");
+  pages.push(total);
+  return pages;
+}
 function productDomain(url: string | null) {
   return url ? new URL(url).hostname.replace(/^www\./, "") : "";
 }
@@ -152,15 +95,21 @@ function PlatinumShield() {
   );
 }
 
+function DiamondRank() {
+  return <span className="lbRankDiamond" aria-hidden="true" />;
+}
+
 const rankTiers = [
-  { name: "Diamond", icon: Gem },
+  { name: "Diamond", icon: DiamondRank },
   { name: "Platinum", icon: PlatinumShield },
   { name: "Gold", icon: Medal },
   { name: "Silver", icon: Medal },
 ];
 
-function CategoryTag({ category }: { category: string }) {
-  const normalized = category.toLowerCase();
+function CategoryTags({ category }: { category: string }) {
+  const tags = splitTags(category);
+  if (!tags.length) return null;
+  const normalized = tags[0].toLowerCase();
   const CategoryIcon =
     /analytic|data|seo/.test(normalized)
       ? BarChart3
@@ -180,7 +129,7 @@ function CategoryTag({ category }: { category: string }) {
   return (
     <span className="lbCategory">
       <CategoryIcon aria-hidden="true" />
-      {category}
+      <span>{tags.join(", ")}</span>
     </span>
   );
 }
@@ -204,8 +153,33 @@ function RankDecoration({ rank }: { rank?: number }) {
   }
   if (rank !== 1) return null;
   return (
-    <span className="lbTopBadge" aria-hidden="true">
-      Top
+    <>
+      <span className="lbRibbon" aria-hidden="true" />
+      <span className="lbTopBadge" aria-hidden="true">
+        Top
+      </span>
+    </>
+  );
+}
+
+function ListingMeta({ slug, rating, hideRating = false, category, example }: {
+  slug?: string;
+  rating?: Rating;
+  hideRating?: boolean;
+  category: string;
+  example?: boolean;
+}) {
+  const score = rating?.count ? rating.average.toFixed(1) + " (" + rating.count + ")" : "No ratings";
+  const stars = <><Star aria-hidden="true" fill={rating?.count ? "#ffbf35" : "none"} />{score}</>;
+  return (
+    <span className="lbListingMeta">
+      {!hideRating && (slug ? (
+        <a className="lbScore" href={"/p/" + slug + "#reviews"} aria-label={score + " · View reviews for " + slug}>
+          {stars}
+        </a>
+      ) : <span className="lbScore">{stars}</span>)}
+      <CategoryTags category={category} />
+      {example && <span>Example</span>}
     </span>
   );
 }
@@ -225,9 +199,11 @@ function Rank({ rank }: { rank?: number }) {
 
 function RowBid({
   cents,
+  rank,
   preview = false,
   ...buttonProps
-}: ComponentProps<"button"> & { cents: number; preview?: boolean }) {
+}: ComponentProps<"button"> & { cents: number; rank?: number; preview?: boolean }) {
+  const Icon = rank === 1 ? Crown : Gavel;
   return (
     <button
       {...buttonProps}
@@ -235,7 +211,7 @@ function RowBid({
       className="lbOutbid"
       title={preview ? previewPaymentNote : oneTimePaymentNote}
     >
-      <Gavel aria-hidden="true" />
+      <Icon aria-hidden="true" />
       <span>Outbid · <span className="lbBidAmount">{money(cents)}</span></span>
       <ArrowRight aria-hidden="true" />
     </button>
@@ -409,15 +385,126 @@ function Mark({
     </span>
   );
 }
+
+function AnnouncementArt({
+  product,
+}: {
+  product: AnnouncementItem;
+}) {
+  return (
+    <div className="lbAnnounceArt" aria-hidden="true">
+      <div className="lbPortrait lbPortraitFirst lbPortraitBid">
+        <svg viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="32" fill="#ffba2b" />
+          <path
+            d="M15 41L19 23L27.5 31L32 19L36.5 31L45 23L49 41H15Z"
+            fill="white"
+            stroke="#191923"
+            strokeWidth="2.6"
+            strokeLinejoin="round"
+          />
+          <rect
+            x="16"
+            y="43"
+            width="32"
+            height="6"
+            rx="3"
+            fill="#191923"
+          />
+          <circle cx="19" cy="21" r="2.6" fill="#191923" />
+          <circle cx="32" cy="17" r="2.6" fill="#191923" />
+          <circle cx="45" cy="21" r="2.6" fill="#191923" />
+        </svg>
+      </div>
+      <span className="lbArtHello">{product.spotlight ? "Listed!" : "Outbid!"}</span>
+      {["in", "out"].map((end) => (
+        <span key={end} className={"lbArtArrow lbArtArrow-" + end}>
+          <svg viewBox="0 0 88 46" fill="none" preserveAspectRatio="none">
+            <path d="M0 0 Q5 46 64 46 H88" vectorEffect="non-scaling-stroke" />
+          </svg>
+        </span>
+      ))}
+      <div className="lbArtCard">
+        <span className="lbAnnounceIcon lbAnnounceSwap" key={product.id}><Avatar product={product} /></span>
+        <span className="lbArtPrice">{money(product.cents)}</span>
+      </div>
+      <svg className="lbPortrait lbPortraitLast" viewBox="0 0 64 64" fill="#191923">
+        <circle cx="32" cy="32" r="32" fill="#25b77c" />
+        <path d="M14 31Q6 30 10 22C14 18 10 11 19 11C28 2 36 16 44 13C57 10 61 30 48 39L41 48Q54 48 58 65H13L18 51L28 47Z" />
+        <path d="M21 22C26 29 41 29 41 29L40 35C46 29 51 38 41 41L41 51Q33 55 27 51L28 46Q18 45 18 37L15 35L18 32Z" fill="white" stroke="#191923" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M22 39Q25 40 26 37M28 46L33 44M24 30L27 31" fill="none" stroke="#191923" strokeWidth="1.6" strokeLinecap="round" />
+        <ellipse cx="24" cy="34" rx="1.2" ry="1.8" />
+      </svg>
+    </div>
+  );
+}
+
+const SEEN_LISTINGS_KEY = "bidapestSeenListings";
+const MAX_INTRO_LISTINGS = 4;
+const INTRO_DELAY_MS = 700;
+const INTRO_SLIDE_MS = 2200;
+
+type AnnouncementItem = {
+  id: string;
+  name: string;
+  slug: string;
+  url: string | null;
+  logo: string | null;
+  tagline?: string;
+  cents: number;
+  label: string;
+  spotlight: boolean;
+};
+
+function readSeenListings(): Set<string> {
+  try {
+    const raw = window.localStorage.getItem(SEEN_LISTINGS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return new Set(
+      Array.isArray(parsed)
+        ? parsed.filter((id): id is string => typeof id === "string")
+        : [],
+    );
+  } catch {
+    return new Set();
+  }
+}
+
+function saveSeenListings(ids: Iterable<string>) {
+  try {
+    const list = [...new Set(ids)].slice(-80);
+    window.localStorage.setItem(SEEN_LISTINGS_KEY, JSON.stringify(list));
+  } catch {
+    // Ignore storage errors (private browsing / disabled storage).
+  }
+}
+
 export default function Showcase({
   initial,
   setupPending = false,
+  streamUpdates = true,
   showExamples = false,
+  showLocalPreview = false,
+  initialQuery = "",
+  initialCategory = "",
+  initialSort = "Top bids",
+  ratings = {},
+  hiddenRatings = [],
+  bannerStyles = {},
   catalog = [],
 }: {
   initial: Board;
   setupPending?: boolean;
+  streamUpdates?: boolean;
   showExamples?: boolean;
+  showLocalPreview?: boolean;
+  initialQuery?: string;
+  initialCategory?: string;
+  initialSort?: "Top bids" | "Newest" | "Featured";
+  ratings?: Record<string, Rating>;
+  hiddenRatings?: string[];
+  bannerStyles?: Record<string, string>;
   catalog?: Array<
     Pick<Product, "slug" | "name" | "tagline" | "logo" | "url" | "cents"> & {
       category: string;
@@ -427,6 +514,21 @@ export default function Showcase({
     }
   >;
 }) {
+  const hiddenRatingSet = new Set(hiddenRatings);
+  const rowBanner = (
+    key: string,
+    rank?: number,
+    isLocalPreview = false,
+    sampleIndex = 0,
+  ) => {
+    if (rank !== undefined && rank <= 4) return undefined;
+    const saved = bannerStyles[key];
+    if (saved && saved !== "default" && isValidBannerStyle(saved)) return saved;
+    if (isLocalPreview) {
+      return SAMPLE_BANNER_POOL[sampleIndex % SAMPLE_BANNER_POOL.length];
+    }
+    return undefined;
+  };
   const [examples, setExamples] = useState(showExamples);
   type BidTarget = ComponentProps<typeof Checkout>["target"];
   const [target, setTarget] = useState<BidTarget>();
@@ -435,33 +537,112 @@ export default function Showcase({
   const [claimCategory, setClaimCategory] = useState("");
   const [extraBid, setExtraBid] = useState(0);
   const [claimError, setClaimError] = useState("");
+  const [bannerFace, setBannerFace] = useState<"bid" | "activity">("bid");
+  const [rotorPaused, setRotorPaused] = useState(false);
+  const [tourQueue, setTourQueue] = useState<AnnouncementItem[]>([]);
+  const [tourIndex, setTourIndex] = useState(0);
+  const [loopIndex, setLoopIndex] = useState(0);
+  const rotorHoverRef = useRef(false);
+  const rotorFocusRef = useRef(false);
+  const seenIdsRef = useRef<Set<string> | null>(null);
+  const queuedIdsRef = useRef<Set<string>>(new Set());
+  const markSeen = (ids: string[]) => {
+    if (!ids.length) return;
+    if (!seenIdsRef.current) seenIdsRef.current = new Set();
+    for (const id of ids) seenIdsRef.current.add(id);
+    if (!showExamples) saveSeenListings(seenIdsRef.current);
+  };
+  const flipToAnnouncement = () => {
+    setBannerFace("activity");
+  };
+  const handleManualFlip = () => {
+    rotorHoverRef.current = false;
+    rotorFocusRef.current = false;
+    setRotorPaused(false);
+    if (tourQueue.length > 0) {
+      markSeen(tourQueue.map((item) => item.id));
+      setTourQueue([]);
+      setTourIndex(0);
+    }
+    setBannerFace((face) => {
+      if (face === "bid") {
+        setLoopIndex(0);
+        return "activity";
+      }
+      return "bid";
+    });
+  };
   const [claimDraft, setClaimDraft] = useState<{
     url: string;
     category: string;
     cents: number;
   } | null>(null);
-  const [query, search] = useState(""),
-    [category, choose] = useState(""),
-    [mode, sort] = useState("Top bids");
+  const [query, search] = useState(initialQuery),
+    [category, choose] = useState(initialCategory),
+    [mode, sort] = useState<string>(initialSort);
   const [pending, notice] = useState("");
   useEffect(() => {
     notice(new URLSearchParams(location.search).get("checkout") || "");
   }, []);
   const [board, set] = useState(initial),
     [checkout, open] = useState(false),
-    [started, ready] = useState(false);
+    [freeOpen, setFreeOpen] = useState(false),
+    [started, ready] = useState(false),
+    [page, setPage] = useState(() =>
+      Math.max(
+        1,
+        Math.floor(
+          (initial.offset ?? 0) / (initial.limit ?? PAGE_SIZE),
+        ) + 1,
+      ),
+    ),
+    [loadingPage, setLoadingPage] = useState(false);
   const { auction: a, leaders } = board;
+  const pageSize = board.limit ?? PAGE_SIZE;
+  const currentOffset = board.offset ?? (page - 1) * pageSize;
+  const totalLeaders = board.totalLeaders ?? leaders.length;
+  const totalPages = Math.max(1, Math.ceil(totalLeaders / pageSize));
+  const rankingRef = useRef<HTMLElement>(null);
   const seq = useRef(0),
-    view = useRef("");
+    view = useRef(""),
+    didFilterMount = useRef(false);
+  const demo = examples;
   useEffect(() => {
-    if (view.current !== a.id) {
+    if (a.id && view.current !== a.id) {
       view.current = a.id;
-      void request("/api/showcase/view", { id: a.id }).catch(() => {});
+      void request("/api/showcase/view", { id: a.id }).catch(() => { });
     }
   }, [a.id]);
+  function showcaseEndpoint(
+    targetPage: number,
+    qText = query,
+    cat = category,
+    sortMode = mode,
+  ) {
+    const trimmed = qText.trim();
+    const offset = Math.max(0, (targetPage - 1) * pageSize);
+    const isDefault =
+      offset === 0 && !trimmed && !cat && sortMode !== "Newest";
+    if (isDefault) return "/api/showcase";
+    const params = new URLSearchParams({
+      limit: String(pageSize),
+      offset: String(offset),
+      sort: sortMode === "Newest" ? "newest" : "top",
+    });
+    if (trimmed) params.set("q", trimmed);
+    if (cat) params.set("category", cat);
+    return "/api/showcase?" + params.toString();
+  }
+  function syncUrlPage(targetPage: number) {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    if (targetPage <= 1) url.searchParams.delete("page");
+    else url.searchParams.set("page", String(targetPage));
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   async function refresh() {
     const id = ++seq.current;
-    const data: Board = await request("/api/showcase");
+    const data: Board = await request(showcaseEndpoint(page));
     if (id === seq.current)
       set((current) => {
         const featuredClicks = { ...data.featuredClicks };
@@ -473,7 +654,63 @@ export default function Showcase({
       });
     return data.now;
   }
-  const { now, online } = useLive(refresh, a.slot_id, initial.now, !setupPending);
+  async function goToPage(targetPage: number) {
+    const clamped = Math.max(1, Math.min(totalPages, targetPage));
+    if (clamped === page || loadingPage) return;
+    const id = ++seq.current;
+    setLoadingPage(true);
+    try {
+      const data: Board = await request(showcaseEndpoint(clamped));
+      if (id === seq.current) {
+        set((current) => ({
+          ...data,
+          featuredClicks: data.featuredClicks ?? current.featuredClicks,
+        }));
+        setPage(clamped);
+        syncUrlPage(clamped);
+        rankingRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+      }
+    } catch {
+      // Keep the current page visible if the request fails.
+    } finally {
+      setLoadingPage(false);
+    }
+  }
+  useEffect(() => {
+    if (demo || setupPending || mode === "Featured") return;
+    if (!didFilterMount.current) {
+      didFilterMount.current = true;
+      return;
+    }
+    const timer = setTimeout(() => {
+      const id = ++seq.current;
+      setLoadingPage(true);
+      void request(showcaseEndpoint(1, query, category, mode))
+        .then((data: Board) => {
+          if (id === seq.current) {
+            set((current) => ({
+              ...data,
+              featuredClicks: data.featuredClicks ?? current.featuredClicks,
+            }));
+            setPage(1);
+            syncUrlPage(1);
+          }
+        })
+        .catch(() => { })
+        .finally(() => {
+          if (id === seq.current) setLoadingPage(false);
+        });
+    }, 220);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, category, mode, demo, setupPending]);
+  const { now, online } = useLive(
+    refresh,
+    a.slot_id,
+    initial.now,
+    !setupPending,
+    streamUpdates,
+  );
   async function trackFeatured(domain: string) {
     try {
       const response = await fetch(
@@ -500,7 +737,6 @@ export default function Showcase({
     const t = setTimeout(() => ready(true), 5500);
     return () => clearTimeout(t);
   }, []);
-  const demo = examples;
   const reserved = !demo && board.reserved;
   const showActivity =
     demo ||
@@ -508,41 +744,44 @@ export default function Showcase({
       (total, site) => total + site.clicks,
       0,
     ) >= 100;
-  const products: Product[] = demo
+  const exampleProducts: Product[] = demo || showLocalPreview
     ? samples.map(([name, tagline, , cents], i) => ({
-        id: "example-" + i,
-        name,
-        tagline,
-        cents,
-        slug: "",
-        logo: null,
-        url: "https://" + name.toLowerCase() + ".example",
-        created_at: new Date(
-          initial.now - (374 + i * 480) * 60000,
-        ).toISOString(),
-      }))
-    : leaders;
+      id: "example-" + i,
+      name,
+      tagline,
+      cents,
+      slug: "",
+      logo: null,
+      url: "https://" + name.toLowerCase() + ".example",
+      created_at: new Date(
+        initial.now - (374 + i * 480) * 60000,
+      ).toISOString(),
+    }))
+    : [];
+  const products = demo ? exampleProducts : leaders;
   const meta = new Map(catalog.map((item) => [item.slug, item]));
   const first = products[0];
   const events = demo
     ? products.map((p, index) => ({
-        id: String(p.id),
-        slug: "",
-        name: samples[index][0],
-        cents: p.cents,
-        at: p.created_at,
-        spotlight: index === 0,
-      }))
+      id: String(p.id),
+      slug: "",
+      name: samples[index][0],
+      cents: p.cents,
+      at: p.created_at,
+      spotlight: index === 0,
+    }))
     : (board.activity ?? []);
   const recentActivity = demo ? undefined : events[0];
+  const latest = events[0];
   const indexed = products.map((p, index) => ({
     p,
     index,
+    localPreview: false,
     key: p.slug || String(p.id),
     domain: productDomain(p.url),
     category: demo
       ? samples[index][2]
-      : meta.get(p.slug)?.category || "Project",
+      : p.category || meta.get(p.slug)?.category || "Project",
     listed: demo
       ? p.created_at
       : (meta.get(p.slug)?.listed ?? p.listed_at ?? p.created_at),
@@ -562,30 +801,45 @@ export default function Showcase({
   const directoryPicks = demo
     ? []
     : directorySpotlights
-        .filter((site) =>
-          !paidDomains.has(site.domain) && !archivedDomains.has(site.domain),
-        )
-        .map((site) => ({
-          ...site,
-          clicks: board.featuredClicks?.[site.domain] ?? 0,
-        }));
+      .filter((site) =>
+        !paidDomains.has(site.domain) && !archivedDomains.has(site.domain),
+      )
+      .map((site) => ({
+        ...site,
+        clicks: board.featuredClicks?.[site.domain] ?? 0,
+      }));
   const archivedSites = archived.map((product) => ({
     ...product,
     domain: productDomain(product.url),
   }));
+  const localPreview = !demo && showLocalPreview
+    ? exampleProducts.map((p, index) => ({
+      p: { ...p, cents: listingMinimumCents },
+      index,
+      localPreview: true,
+      key: String(p.id),
+      domain: productDomain(p.url),
+      category: samples[index][2],
+      listed: p.created_at,
+    }))
+    : [];
   const categories = [
     ...new Set([
+      ...(demo ? [] : (board.availableCategories ?? [])),
       ...indexed.map((item) => item.category),
+      ...localPreview.map((item) => item.category),
       ...(demo
         ? []
         : [...unpaidSites, ...archivedSites, ...directoryPicks].map(
-            (site) => site.category,
-          )),
-    ]),
+          (site) => site.category,
+        )),
+    ].flatMap(splitTags)),
   ].sort();
-  const starterSites = demo
-    ? []
-    : [
+  const isFirstPage = currentOffset === 0;
+  const starterSites =
+    demo || !isFirstPage
+      ? []
+      : [
         ...unpaidSites,
         ...directoryPicks.filter((site) => site.placementCents > 0),
       ];
@@ -607,35 +861,188 @@ export default function Showcase({
         Date.parse(left.listed) - Date.parse(right.listed) ||
         left.key.localeCompare(right.key),
     )
-    .map((item, index) => ({ ...item, rank: index + 1 }));
+    .map((item, index) => ({ ...item, rank: currentOffset + index + 1 }));
+  const top = ranked[0];
+  const announcementPool: AnnouncementItem[] = [];
+  const seenPoolIds = new Set<string>();
+  const pushAnnouncement = (item: AnnouncementItem) => {
+    if (seenPoolIds.has(item.id)) return;
+    seenPoolIds.add(item.id);
+    announcementPool.push(item);
+  };
+  if (events.length > 0) {
+    for (const ev of events) {
+      const evProduct = products.find((p) => p.slug === ev.slug) ?? meta.get(ev.slug);
+      pushAnnouncement({
+        id: ev.id,
+        name: ev.name,
+        slug: ev.slug,
+        url: evProduct?.url ?? null,
+        logo: evProduct?.logo ?? null,
+        tagline: evProduct?.tagline ?? undefined,
+        cents: ev.cents,
+        label: ev.spotlight ? "Spotlight" : "New bid",
+        spotlight: Boolean(ev.spotlight),
+      });
+    }
+  } else if (!demo) {
+    for (const site of [...unpaidSites, ...directoryPicks]) {
+      pushAnnouncement({
+        id: "site:" + site.domain,
+        name: site.name,
+        slug: "",
+        url: site.url,
+        logo: site.logo ?? null,
+        tagline: site.tagline,
+        cents: site.placementCents,
+        label: site.placementCents > 0 ? "Spotlight" : "Featured",
+        spotlight: true,
+      });
+    }
+  }
+  const announcementKey = announcementPool.map((item) => item.id).join("|");
+  useEffect(() => {
+    if (!announcementPool.length) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (seenIdsRef.current === null) {
+      seenIdsRef.current = demo ? new Set() : readSeenListings();
+    }
+    const unseen = announcementPool.filter(
+      (item) =>
+        !seenIdsRef.current!.has(item.id) &&
+        !queuedIdsRef.current.has(item.id),
+    );
+    if (!unseen.length) return;
+    if (reduced) {
+      markSeen(unseen.map((item) => item.id));
+      return;
+    }
+    const toShow = unseen.slice(0, MAX_INTRO_LISTINGS);
+    const overflow = unseen.slice(MAX_INTRO_LISTINGS);
+    if (overflow.length) markSeen(overflow.map((item) => item.id));
+    for (const item of toShow) queuedIdsRef.current.add(item.id);
+    setTourQueue((current) => [...current, ...toShow]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [announcementKey, demo]);
+  useEffect(() => {
+    if (!tourQueue.length || rotorPaused || checkout) return;
+    if (bannerFace === "bid") {
+      const timer = window.setTimeout(() => {
+        if (!rotorHoverRef.current && !rotorFocusRef.current) {
+          flipToAnnouncement();
+        }
+      }, INTRO_DELAY_MS);
+      return () => window.clearTimeout(timer);
+    }
+    const currentItem = tourQueue[Math.min(tourIndex, tourQueue.length - 1)];
+    const timer = window.setTimeout(() => {
+      if (currentItem) markSeen([currentItem.id]);
+      if (tourIndex + 1 < tourQueue.length) {
+        setTourIndex((index) => index + 1);
+      } else {
+        setBannerFace("bid");
+        setTourQueue([]);
+        setTourIndex(0);
+      }
+    }, INTRO_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourQueue, tourIndex, bannerFace, rotorPaused, checkout]);
+  useEffect(() => {
+    if (
+      tourQueue.length > 0 ||
+      bannerFace !== "activity" ||
+      announcementPool.length < 2 ||
+      rotorPaused ||
+      checkout
+    ) {
+      return;
+    }
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) return;
+    const timer = window.setTimeout(() => {
+      setLoopIndex((index) => (index + 1) % announcementPool.length);
+    }, INTRO_SLIDE_MS);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourQueue.length, bannerFace, announcementKey, rotorPaused, checkout, loopIndex]);
+  const fallbackFeatured: AnnouncementItem = top && "p" in top
+    ? {
+      id: String(top.p.id),
+      name: top.p.name ?? "Listing",
+      slug: top.p.slug,
+      url: top.p.url,
+      logo: top.p.logo,
+      tagline: top.p.tagline ?? undefined,
+      cents: top.p.cents,
+      label: "Rank #" + top.rank,
+      spotlight: true,
+    }
+    : {
+      id: "site:" + (top?.site ?? featuredSites[0]).domain,
+      name: (top?.site ?? featuredSites[0]).name,
+      slug: "",
+      url: (top?.site ?? featuredSites[0]).url,
+      logo: (top?.site ?? featuredSites[0]).logo ?? null,
+      tagline: (top?.site ?? featuredSites[0]).tagline,
+      cents: top?.cents ?? featuredSites[0].placementCents,
+      label: top ? "Rank #" + top.rank : "Featured",
+      spotlight: true,
+    };
+  const activeTourCount = tourQueue.length;
+  const activeStepCount =
+    activeTourCount > 0 ? activeTourCount : announcementPool.length;
+  const activeStepIndex =
+    activeTourCount > 0
+      ? Math.min(tourIndex, activeTourCount - 1)
+      : announcementPool.length > 0
+        ? loopIndex % announcementPool.length
+        : 0;
+  const featured =
+    activeTourCount > 0
+      ? tourQueue[activeStepIndex]
+      : (announcementPool[activeStepIndex] ?? fallbackFeatured);
+  const featuredDomain = productDomain(featured.url);
   const browsing = !!(query.trim() || category || mode !== "Top bids");
   const listings = [
     ...ranked,
-    ...directoryPicks
-      .filter((site) => site.placementCents === 0)
-      .map((site) => ({
-        site,
-        kind: "directory" as const,
-        domain: site.domain,
-        category: site.category,
-        listed: site.listed,
-        rank: undefined,
-      })),
-    ...(demo
-      ? []
-      : archivedSites.map((site) => ({
+    ...(isFirstPage
+      ? localPreview.map((item, index) => ({
+        ...item,
+        rank: ranked.length + index + 1,
+      }))
+      : []),
+    ...(isFirstPage
+      ? directoryPicks
+        .filter((site) => site.placementCents === 0)
+        .map((site) => ({
           site,
-          kind: "archive" as const,
+          kind: "directory" as const,
           domain: site.domain,
           category: site.category,
           listed: site.listed,
           rank: undefined,
-        }))),
+        }))
+      : []),
+    ...(demo || !isFirstPage
+      ? []
+      : archivedSites.map((site) => ({
+        site,
+        kind: "archive" as const,
+        domain: site.domain,
+        category: site.category,
+        listed: site.listed,
+        rank: undefined,
+      }))),
   ].filter((item) => {
     const product = "site" in item ? item.site : item.p;
     return (
       (mode !== "Featured" || featuredDomains.has(item.domain)) &&
-      (!category || category === item.category) &&
+      (!category || splitTags(item.category).includes(category)) &&
       [product.name, product.tagline, item.category, product.url]
         .join(" ")
         .toLowerCase()
@@ -702,106 +1109,202 @@ export default function Showcase({
     <div className="lb theme1 lbBoard">
       <PublicHeader page="leaderboard" />
       <main className="lbWrap">
-        <form
-          className="lbClaim"
-          aria-labelledby="claim-heading"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!claimWebsite.success) {
-              setClaimError("Enter a public HTTPS product link.");
-              return;
+        <div
+          className="lbClaimRotor"
+          data-face={bannerFace}
+          onFocusCapture={(event) => {
+            if ((event.target as Element).closest?.(".lbRotorToggle")) return;
+            rotorFocusRef.current = true;
+            setRotorPaused(true);
+          }}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+              rotorFocusRef.current = false;
+              setRotorPaused(rotorHoverRef.current);
             }
-            if (claimDisabled || !amount.safeParse(claimCents).success) return;
-            setClaimError("");
-            bid(undefined, {
-              url: claimWebsite.data,
-              category: claimCategory,
-              cents: claimCents,
-            });
           }}
         >
-          <div className="lbClaimAnimation" aria-hidden="true">
-            <div className="lbClaimHalo" />
-            <ClaimCrown />
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="lbClaimHeading">
-            <h1 id="claim-heading">Put your product <em>on top.</em></h1>
-            <p>List from {money(listingMinimumCents)}. Higher bids rank first. Older listings win ties.</p>
-            <div className="lbClaimPreview" aria-label="Listing preview">
-              <Crown aria-hidden="true" />
-              <strong>{previewDomain || "Your product"}</strong>
-              {claimCategory && <span>{claimCategory}</span>}
-              <small>Preview</small>
-            </div>
-          </div>
-          <div className="lbClaimControls">
-            <label className="lbClaimUrl">
-              <Globe aria-hidden="true" />
-              <input
-                aria-label="Product URL"
-                aria-invalid={claimError ? true : undefined}
-                aria-describedby={claimError ? "claim-url-error" : undefined}
-                placeholder="Your product URL"
-                inputMode="url"
-                autoComplete="url"
-                required
-                maxLength={1024}
-                value={claimUrl}
-                onChange={(event) => {
-                  setClaimUrl(event.target.value);
-                  setClaimError("");
+          <button
+            type="button"
+            className="lbRotorToggle"
+            aria-label={bannerFace === "bid" ? "Flip banner to latest listing announcement" : "Flip banner back to bid form"}
+            onClick={handleManualFlip}
+          >
+            <span className="lbRotorPip" aria-hidden="true" />
+            <span className="lbRotorPip lbRotorPip-live" aria-hidden="true" />
+          </button>
+          <div className="lbClaimPrism">
+            <form
+              className="lbClaim lbClaimFace lbClaimFront"
+              aria-labelledby="claim-heading"
+              aria-hidden={bannerFace !== "bid" ? true : undefined}
+              inert={bannerFace !== "bid"}
+              onMouseEnter={() => {
+                rotorHoverRef.current = true;
+                setRotorPaused(true);
+              }}
+              onMouseLeave={() => {
+                rotorHoverRef.current = false;
+                setRotorPaused(rotorFocusRef.current);
+              }}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!claimWebsite.success) {
+                  setClaimError("Enter a public HTTPS product link.");
+                  return;
+                }
+                if (claimDisabled || !amount.safeParse(claimCents).success) return;
+                setClaimError("");
+                bid(undefined, {
+                  url: claimWebsite.data,
+                  category: claimCategory,
+                  cents: claimCents,
+                });
+              }}
+            >
+              <div className="lbClaimAnimation" aria-hidden="true">
+                <div className="lbClaimHalo" />
+                <ClaimCrown active={bannerFace === "bid"} />
+                <i />
+                <i />
+                <i />
+                <i />
+              </div>
+              <div className="lbClaimHeading">
+                <h1 id="claim-heading">Put your product <em>on top.</em></h1>
+                <p>List from {money(listingMinimumCents)}. Higher bids rank first. Older listings win ties.</p>
+                <div className="lbClaimPreview" aria-label="Listing preview">
+                  <Crown aria-hidden="true" />
+                  <strong>{previewDomain || "Your product"}</strong>
+                  {claimCategory && <span>{claimCategory}</span>}
+                  <small>Preview</small>
+                </div>
+              </div>
+              <div className="lbClaimControls">
+                <label className="lbClaimUrl">
+                  <Globe aria-hidden="true" />
+                  <input
+                    aria-label="Product URL"
+                    aria-invalid={claimError ? true : undefined}
+                    aria-describedby={claimError ? "claim-url-error" : undefined}
+                    placeholder="Your product URL"
+                    inputMode="url"
+                    autoComplete="url"
+                    required
+                    maxLength={1024}
+                    value={claimUrl}
+                    onChange={(event) => {
+                      setClaimUrl(event.target.value);
+                      setClaimError("");
+                    }}
+                  />
+                </label>
+                <TagPicker value={claimCategory} onChange={setClaimCategory} options={claimCategories} />
+                <div className="lbClaimAmount">
+                  <button
+                    type="button"
+                    aria-label="Decrease bid by $1"
+                    disabled={extraBid === 0}
+                    onClick={() => setExtraBid(extraBid - rankIncrement)}
+                  >
+                    <Minus aria-hidden="true" />
+                  </button>
+                  <output aria-live="polite">{money(claimCents)}</output>
+                  <button
+                    type="button"
+                    aria-label="Increase bid by $1"
+                    disabled={!amount.safeParse(claimCents + rankIncrement).success}
+                    onClick={() => setExtraBid(extraBid + rankIncrement)}
+                  >
+                    <Plus aria-hidden="true" />
+                  </button>
+                </div>
+                <button
+                  className="lbPrimary"
+                  disabled={claimDisabled || !amount.safeParse(claimCents).success}
+                >
+                  {biddingUnavailable
+                    ? "Bidding opens soon"
+                    : reserved
+                      ? "Reserved"
+                      : demo
+                        ? "Preview bid"
+                        : "Place a bid"}
+                  <ArrowRight aria-hidden="true" />
+                </button>
+              </div>
+              {claimError && <p id="claim-url-error" role="alert">{claimError}</p>}
+            </form>
+
+            <section
+              className="lbClaimFace lbClaimBack"
+              aria-label="Latest listing announcement"
+              aria-hidden={bannerFace !== "activity" ? true : undefined}
+              inert={bannerFace !== "activity"}
+            >
+              <span className="lbAnnounceLabel" aria-label="New listing">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 1.25c.35 3.1 2.15 4.9 5.25 5.25l1.5.17v.66l-1.5.17C10.15 7.85 8.35 9.65 8 12.75L7.83 14.5h-.66L7 12.75C6.65 9.65 4.85 7.85 1.75 7.5L.25 7.33v-.66l1.5-.17C4.85 6.15 6.65 4.35 7 1.25L7.17-.5h.66L8 1.25Z"
+                    fill="#fbbf24"
+                  />
+                </svg>
+                NEW
+              </span>
+              <div
+                className="lbAnnounceText lbAnnounceSwap"
+                key={featured.id}
+                onMouseEnter={() => {
+                  rotorHoverRef.current = true;
+                  setRotorPaused(true);
                 }}
-              />
-            </label>
-            <select
-              aria-label="Product category"
-              value={claimCategory}
-              onChange={(event) => setClaimCategory(event.target.value)}
-            >
-              <option value="">Category (optional)</option>
-              {claimCategories.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-            <div className="lbClaimAmount">
-              <button
-                type="button"
-                aria-label="Decrease bid by $1"
-                disabled={extraBid === 0}
-                onClick={() => setExtraBid(extraBid - rankIncrement)}
+                onMouseLeave={() => {
+                  rotorHoverRef.current = false;
+                  setRotorPaused(rotorFocusRef.current);
+                }}
               >
-                <Minus aria-hidden="true" />
-              </button>
-              <output aria-live="polite">{money(claimCents)}</output>
-              <button
-                type="button"
-                aria-label="Increase bid by $1"
-                disabled={!amount.safeParse(claimCents + rankIncrement).success}
-                onClick={() => setExtraBid(extraBid + rankIncrement)}
-              >
-                <Plus aria-hidden="true" />
-              </button>
-            </div>
-            <button
-              className="lbPrimary"
-              disabled={claimDisabled || !amount.safeParse(claimCents).success}
-            >
-              {biddingUnavailable
-                ? "Bidding opens soon"
-                : reserved
-                  ? "Reserved"
-                  : demo
-                    ? "Preview bid"
-                    : "Place a bid"}
-              <ArrowRight aria-hidden="true" />
-            </button>
+                <div className="lbAnnounceHeading">
+                  <strong className="lbAnnounceTitle">{featured.name}</strong>
+                  <span className="lbAnnounceMeta">
+                    {featured.spotlight ? <Crown aria-hidden="true" /> : <Gavel aria-hidden="true" />}
+                    {featured.label}
+                    <span>{money(featured.cents)}</span>
+                    {activeStepCount > 1 && (
+                      <span className="lbAnnounceStep" aria-label={`Listing ${activeStepIndex + 1} of ${activeStepCount}`}>
+                        {activeStepIndex + 1} / {activeStepCount}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                {featured.tagline && <p>{featured.tagline}</p>}
+                {(featured.slug || featured.url) && !demo && (
+                  <div className="lbAnnounceActions">
+                    <a
+                      className="lbAnnounceCta"
+                      href={featured.slug ? "/p/" + featured.slug : featured.url ?? undefined}
+                      target={featured.slug ? undefined : "_blank"}
+                      rel={featured.slug ? undefined : "noopener sponsored"}
+                      tabIndex={bannerFace === "activity" ? 0 : -1}
+                    >
+                      {featured.slug ? (
+                        <>View listing <ArrowRight aria-hidden="true" /></>
+                      ) : (
+                        <>Visit site <ArrowUpRight aria-hidden="true" /></>
+                      )}
+                    </a>
+                    {featuredDomain && (
+                      <span className="lbAnnounceDomain" title={featuredDomain}>
+                        <Globe aria-hidden="true" />
+                        <span>{featuredDomain}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+              <AnnouncementArt product={featured} />
+            </section>
           </div>
-          {claimError && <p id="claim-url-error" role="alert">{claimError}</p>}
-        </form>
+        </div>
         {pending === "refund" && (
           <p role="status">
             This checkout could not claim the spotlight. A refund was requested
@@ -831,7 +1334,13 @@ export default function Showcase({
         )}
         <div className="lbLayout">
           <div className="lbFeed">
-            <section className="lbRanking" aria-label="Ranked products">
+            <section
+              ref={rankingRef}
+              className="lbRanking"
+              aria-label="Ranked products"
+              data-top-bids={mode === "Top bids" ? true : undefined}
+              data-local-preview={localPreview.length > 0 ? true : undefined}
+            >
               <div className="lbTools">
                 <div className="lbViews">
                   {(demo
@@ -884,10 +1393,10 @@ export default function Showcase({
                     const placementTarget =
                       item.kind === "starter"
                         ? {
-                            starterDomain: item.site.domain,
-                            name: item.site.name,
-                            minimum: item.cents + rankIncrement,
-                          }
+                          starterDomain: item.site.domain,
+                          name: item.site.name,
+                          minimum: item.cents + rankIncrement,
+                        }
                         : undefined;
                     const anchor = featuredAnchor(site.domain);
                     const destination = {
@@ -895,7 +1404,7 @@ export default function Showcase({
                         ? "/p/" + archived.slug
                         : (site.url ?? undefined),
                       target: archived ? undefined : "_blank",
-                      rel: "noopener",
+                      rel: archived ? undefined : "noopener sponsored",
                       onClick: () => {
                         if (!archived) void trackFeatured(site.domain);
                       },
@@ -912,6 +1421,7 @@ export default function Showcase({
                         id={anchor}
                         value={item.rank}
                         data-rank={item.rank}
+                        data-banner={rowBanner(archived?.slug || site.domain, item.rank)}
                         className={
                           item.kind === "starter"
                             ? "lbLiveRow lbUnpaidRow"
@@ -919,25 +1429,30 @@ export default function Showcase({
                         }
                       >
                         <RankDecoration rank={item.rank} />
-                        <a className="lbListing" {...destination}>
+                        <div className="lbListing">
                           <Rank rank={item.rank} />
                           <span className="lbProduct">
                             <span className="lbMark">
                               <Avatar product={site} />
                             </span>
                             <span className="lbCopy">
-                              <span className="lbProductTitle">
-                                <b>{site.name}</b>
-                                <CategoryTag category={site.category} />
-                                {archived?.early_backer && <EarlyBackerBadge />}
-                              </span>
-                              <RowLine
-                                tagline={site.tagline}
-                                domain={site.domain}
-                                clicks={site.clicks}
-                                listed={site.listed}
-                                now={now}
-                              />
+                              <a className="lbListingTarget" {...destination}>
+                                <span className="lbProductTitle">
+                                  <b>{site.name}</b>
+                                  {archived?.early_backer && <EarlyBackerBadge />}
+                                </span>
+                                <RowLine
+                                  tagline={site.tagline}
+                                  domain={site.domain}
+                                  clicks={site.clicks}
+                                  listed={site.listed}
+                                  now={now}
+                                />
+                              </a>
+                              <ListingMeta slug={archived?.slug || site.domain}
+                                rating={ratings[archived?.slug || site.domain]}
+                                hideRating={hiddenRatingSet.has(archived?.slug || site.domain)}
+                                category={site.category} />
                             </span>
                           </span>
                           {item.kind === "starter" && (
@@ -949,10 +1464,11 @@ export default function Showcase({
                               {money(item.cents)}
                             </span>
                           )}
-                        </a>
+                        </div>
                         <div className="lbRowActions">
                           {placementTarget ? (
                             <RowBid
+                              rank={item.rank}
                               cents={placementTarget.minimum}
                               aria-label={`Outbid ${placementTarget.name} for ${money(placementTarget.minimum)}`}
                               disabled={claimDisabled}
@@ -968,28 +1484,44 @@ export default function Showcase({
                       </li>
                     );
                   }
-                  const { p, index, category, key, listed, domain, rank } = item;
-                  const clicks = demo
+                  const { p, index, category, key, listed, domain, rank, localPreview } = item;
+                  const clicks = demo || localPreview
                     ? samples[index][7]
                     : (p.clicks ?? meta.get(p.slug)?.clicks);
+                  const reviewSlug = localPreview ? domain : p.slug;
+                  const productCopy = (
+                    <>
+                      <span className="lbProductTitle">
+                        <b>{p.name}</b>
+                        {p.earlyBacker && <EarlyBackerBadge />}
+                      </span>
+                      <RowLine
+                        tagline={p.tagline}
+                        domain={domain}
+                        clicks={clicks}
+                        listed={listed}
+                        now={now}
+                      />
+                    </>
+                  );
                   const row = (
                     <>
                       <Rank rank={rank} />
                       <span className="lbProduct">
-                        <Mark product={p} index={index} demo={demo} />
+                        <Mark product={p} index={index} demo={demo || localPreview} />
                         <span className="lbCopy">
-                          <span className="lbProductTitle">
-                            <b>{p.name}</b>
-                            <CategoryTag category={category} />
-                            {p.earlyBacker && <EarlyBackerBadge />}
-                          </span>
-                          <RowLine
-                            tagline={p.tagline}
-                            domain={domain}
-                            clicks={clicks}
-                            listed={listed}
-                            now={now}
-                          />
+                          {demo ? productCopy : (
+                            <a className="lbListingTarget"
+                              href={localPreview ? "/p/" + domain : "/r/" + p.id}
+                              target={localPreview ? undefined : "_blank"}
+                              rel={localPreview ? undefined : "noopener sponsored"}>
+                              {productCopy}
+                            </a>
+                          )}
+                          <ListingMeta slug={demo ? undefined : reviewSlug}
+                            rating={ratings[reviewSlug]}
+                            hideRating={hiddenRatingSet.has(reviewSlug)}
+                            category={category} example={localPreview} />
                         </span>
                       </span>
                       <b className="lbPrice">{money(p.cents)}</b>
@@ -1005,6 +1537,7 @@ export default function Showcase({
                       }
                       value={rank}
                       data-rank={rank}
+                      data-banner={rowBanner(reviewSlug, rank, localPreview, index)}
                       className={demo ? undefined : "lbLiveRow"}
                     >
                       <RankDecoration rank={rank} />
@@ -1016,23 +1549,17 @@ export default function Showcase({
                           {row}
                         </button>
                       ) : (
-                        <a
-                          className="lbListing"
-                          href={"/r/" + p.id}
-                          target="_blank"
-                          rel="noopener sponsored"
-                        >
-                          {row}
-                        </a>
+                        <div className="lbListing">{row}</div>
                       )}
                       <div className="lbRowActions">
                         {amount.safeParse(p.cents + rankIncrement).success && (
                           <RowBid
-                            preview={demo}
+                            rank={rank}
+                            preview={demo || localPreview}
                             cents={p.cents + rankIncrement}
                             aria-label={`Outbid ${p.name} for ${money(p.cents + rankIncrement)}`}
-                            disabled={reserved || (!demo && !board.connected)}
-                            onClick={() => outbid(p)}
+                            disabled={localPreview || reserved || (!demo && !board.connected)}
+                            onClick={localPreview ? undefined : () => outbid(p)}
                           />
                         )}
                       </div>
@@ -1040,6 +1567,57 @@ export default function Showcase({
                   );
                 })}
               </ol>
+              {!demo && !setupPending && mode !== "Featured" && totalPages > 1 && (
+                <nav className="lbPagination" aria-label="Leaderboard pages">
+                  <span className="lbPageSummary">
+                    Showing {(currentOffset + 1).toLocaleString("en-US")}–
+                    {(currentOffset + leaders.length).toLocaleString("en-US")} of{" "}
+                    {totalLeaders.toLocaleString("en-US")}
+                  </span>
+                  <div className="lbPageControls">
+                    <button
+                      type="button"
+                      className="lbPageBtn"
+                      disabled={page <= 1 || loadingPage}
+                      onClick={() => void goToPage(page - 1)}
+                    >
+                      ← Prev
+                    </button>
+                    {pageWindow(page, totalPages).map((entry, idx) =>
+                      entry === "ellipsis" ? (
+                        <span
+                          className="lbPageGap"
+                          aria-hidden="true"
+                          key={`gap-${idx}`}
+                        >
+                          …
+                        </span>
+                      ) : (
+                        <button
+                          key={entry}
+                          type="button"
+                          className={
+                            entry === page ? "lbPageBtn lbPageActive" : "lbPageBtn"
+                          }
+                          aria-current={entry === page ? "page" : undefined}
+                          disabled={loadingPage}
+                          onClick={() => void goToPage(entry)}
+                        >
+                          {entry.toLocaleString("en-US")}
+                        </button>
+                      ),
+                    )}
+                    <button
+                      type="button"
+                      className="lbPageBtn"
+                      disabled={page >= totalPages || loadingPage}
+                      onClick={() => void goToPage(page + 1)}
+                    >
+                      Next →
+                    </button>
+                  </div>
+                </nav>
+              )}
               {!listings.length && browsing && (
                 <div className="lbEmpty">
                   <Search aria-hidden="true" />
@@ -1093,7 +1671,7 @@ export default function Showcase({
                 </li>
                 <li>
                   <Newspaper />
-                  Included in the weekly founder newsletter
+                  Write a founder update for the weekly newsletter
                 </li>
                 {!demo && (board.earlyBackersRemaining ?? 0) > 0 && (
                   <li>
@@ -1103,6 +1681,17 @@ export default function Showcase({
                 )}
               </ul>
               {!demo && boardBid}
+              {!demo && (
+                <p style={{ marginTop: 10, fontSize: 12, textAlign: "center" }}>
+                  <button
+                    type="button"
+                    className="underline lbFreeLink"
+                    onClick={() => setFreeOpen(true)}
+                  >
+                    Or list free with a badge →
+                  </button>
+                </p>
+              )}
             </section>
             {!demo && <NewsletterSignup />}
             {showActivity && (
@@ -1144,9 +1733,25 @@ export default function Showcase({
                   : "SaaS leaderboard"}
           </span>
           <a href="/badges">Website badges</a>
-          <a href="/terms">Listing terms</a>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/refunds">Refunds</a>
+          <a href="/contact">Contact</a>
         </footer>
       </main>
+      {freeOpen && !demo && (
+        <Modal
+          light
+          title="List free with a badge"
+          close={() => setFreeOpen(false)}
+        >
+          <FreeBadgeForm
+            compact
+            snippet={badgeSnippet("https://bidapest.lol/")}
+            turnstileKey={process.env.NEXT_PUBLIC_TURNSTILE_KEY || undefined}
+          />
+        </Modal>
+      )}
       {demo && detail !== null && (
         <Modal light title="Example product" close={() => inspect(null)}>
           <div className="lb lbExample theme1">
@@ -1166,14 +1771,14 @@ export default function Showcase({
             </small>
             {amount.safeParse(products[detail].cents + rankIncrement)
               .success && (
-              <button
-                className="lbPrimary"
-                onClick={() => outbid(products[detail])}
-              >
-                Preview outbid for{" "}
-                {money(products[detail].cents + rankIncrement)} <ArrowRight />
-              </button>
-            )}
+                <button
+                  className="lbPrimary"
+                  onClick={() => outbid(products[detail])}
+                >
+                  Preview outbid for{" "}
+                  {money(products[detail].cents + rankIncrement)} <ArrowRight />
+                </button>
+              )}
           </div>
         </Modal>
       )}

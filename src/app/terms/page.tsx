@@ -44,6 +44,21 @@ export default function Terms() {
           marked as sponsored. Search engines decide whether to index pages
           and how to treat links.
         </p>
+        <p>
+          See also our{" "}
+          <a href="/privacy" className="underline">
+            Privacy policy
+          </a>
+          ,{" "}
+          <a href="/refunds" className="underline">
+            Refund policy
+          </a>
+          , and{" "}
+          <a href="/contact" className="underline">
+            Contact page
+          </a>
+          .
+        </p>
       </section>
     </Archive>
   );

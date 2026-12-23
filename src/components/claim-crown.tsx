@@ -2,19 +2,28 @@
 
 import { useEffect, useRef } from "react";
 
-export function ClaimCrown() {
+export function ClaimCrown({ active }: { active: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const sceneRef = useRef<ReturnType<typeof import("./claim-crown-scene").mountClaimCrown>>(null);
+  const activeRef = useRef(active);
+
+  useEffect(() => {
+    activeRef.current = active;
+    sceneRef.current?.setActive(active);
+  }, [active]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !window.matchMedia) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let dispose: (() => void) | undefined;
     let cancelled = false;
 
     void import("./claim-crown-scene")
       .then(({ mountClaimCrown }) => {
-        if (!cancelled) dispose = mountClaimCrown(canvas, motion);
+        if (cancelled) return;
+        const scene = mountClaimCrown(canvas, motion);
+        scene.setActive(activeRef.current);
+        sceneRef.current = scene;
       })
       .catch(() => {
         // The static artwork remains visible when WebGL is unavailable.
@@ -22,7 +31,8 @@ export function ClaimCrown() {
 
     return () => {
       cancelled = true;
-      dispose?.();
+      sceneRef.current?.dispose();
+      sceneRef.current = null;
     };
   }, []);
 

@@ -1,3 +1,4 @@
+import { splitTags } from "@/lib/shared";
 import { shareIntent, timeAtTop } from "@/lib/rank";
 import { badgeSnippet } from "@/lib/badge";
 import type { Metadata } from "next";
@@ -12,6 +13,8 @@ import {
 } from "lucide-react";
 import { Archive, ProductGrid } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
+import { ProductReviews } from "@/components/product-reviews";
+import { bannerStyleFor, standaloneProduct } from "@/lib/product-reviews";
 import { EarlyBackerBadge } from "@/components/early-backer";
 import { CopyText } from "@/components/ui";
 import { Visit } from "@/components/archive-visit";
@@ -27,7 +30,14 @@ const summary = (p: Profile) =>
 const picture = (p: Profile) => p.logo || absolute("/p/" + p.slug + "/share");
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const p = await profile((await params).slug);
+  const { slug } = await params;
+  const site = await standaloneProduct(slug);
+  if (site) return {
+    title: site.name + " reviews | Bidapest",
+    description: site.tagline,
+    robots: site.example ? { index: false } : undefined,
+  };
+  const p = await profile(slug);
   if (!p) notFound();
   const title = p.name + " — " + p.tagline + " | Bidapest";
   const url = absolute("/p/" + p.slug);
@@ -57,7 +67,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  const p = await profile((await params).slug);
+  const { slug } = await params;
+  const site = await standaloneProduct(slug);
+  if (site) return (
+    <Archive name={site.name}>
+      <section className="lbChampion archiveHero">
+        <div className="lbTop">
+          {splitTags(site.category).map(tag => <span className="categoryBadge" key={tag}>{tag}</span>)}
+          {site.example && <span>Local example</span>}
+        </div>
+        <div className="lbIdentity">
+          <div className="lbMark" style={site.example ? { background: site.color, color: "white" } : undefined}>
+            {site.example ? <site.icon aria-hidden="true" /> : <Avatar product={site} />}
+          </div>
+          <div><h1>{site.name}</h1><p>{site.tagline}</p></div>
+          {site.url && <a className="lbPrimary" href={site.url} target="_blank" rel="noopener sponsored">Visit site <ArrowRight /></a>}
+        </div>
+      </section>
+      <ProductReviews slug={slug} />
+    </Archive>
+  );
+  const p = await profile(slug);
   if (!p) notFound();
   const former = !p.current && p.spotlight && p.held > 0;
   const snippet = badgeSnippet(
@@ -65,7 +95,10 @@ export default async function Page({ params }: Props) {
     former,
     p.early_backer,
   );
-  const related = await directory(p.slug);
+  const [related, bannerStyle] = await Promise.all([
+    directory(p.slug),
+    bannerStyleFor(p.slug).catch(() => null),
+  ]);
   const schema = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -92,10 +125,15 @@ export default async function Page({ params }: Props) {
         }}
       />
       <article>
-        <section className="lbChampion archiveHero">
+        <section
+          className="lbChampion archiveHero"
+          data-banner={
+            bannerStyle && bannerStyle !== "default" ? bannerStyle : undefined
+          }
+        >
           <div className="lbTop">
             <div className="lbSpotlightBadges">
-              <span className="categoryBadge">{p.category}</span>
+              {splitTags(p.category).map(tag => <span className="categoryBadge" key={tag}>{tag}</span>)}
               {p.early_backer && <EarlyBackerBadge />}
             </div>
             <span>Listed {date}</span>
@@ -191,6 +229,7 @@ export default async function Page({ params }: Props) {
           </p>
         </section>
       </article>
+      <ProductReviews slug={p.slug} />
       <section className="featureCode">
         <div>
           <h2>

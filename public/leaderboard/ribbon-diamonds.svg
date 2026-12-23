@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 56" fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="miter">
+  <defs>
+    <g id="stone" stroke="none">
+      <path fill="#f3fdff" d="M0-16 16 0 0 16-16 0Z"/>
+      <path fill="#9ddaff" d="M0-15 8-7 0-8-8-7ZM-15 0-8-7-9 0-8 7ZM15 0 8 7 9 0 8-7ZM0 15-8 7 0 8 8 7Z"/>
+      <path fill="#488acc" d="M0-15 0-8-8-7ZM15 0 9 0 8-7ZM0 15 0 8 8 7ZM-15 0-9 0-8 7Z"/>
+      <path fill="#d1f1ff" d="M0-8 9 0 0 8-9 0Z"/>
+      <path fill="#639fde" d="M-8-7 0 0-9 0ZM8 7 0 0 9 0ZM0-8 0 0 8-7ZM0 8 0 0-8 7Z"/>
+      <path fill="#fff" d="M0-8 5-3 0 0ZM9 0 4 4 0 0ZM0 8-5 3 0 0ZM-9 0-4-4 0 0Z"/>
+      <path fill="#fff" d="M-7-13-6-8-1-7-6-6-7-1-8-6-13-7-8-8Z"/>
+    </g>
+  </defs>
+  <g opacity=".72">
+    <path d="M5 28 28 5l23 23-23 23zM16 28l12-12 12 12-12 12zM61 28 84 5l23 23-23 23z"/>
+    <path d="M0 23 19 4h-38zM0 33l19 19h-38zM56 23 75 4H37zM56 33l19 19H37zM112 23l19-19H93zM112 33l19 19H93z"/>
+  </g>
+  <use href="#stone" transform="translate(28 28) scale(.5)"/>
+  <use href="#stone" transform="translate(84 28)"/>
+</svg>

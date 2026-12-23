@@ -95,7 +95,7 @@ export async function GET(
               fontSize: 60,
             }}
           >
-            {Array.from(p.name)[0].toUpperCase()}
+            {Array.from(p.name)[0]?.toUpperCase() ?? "?"}
           </div>
         )}
         <div

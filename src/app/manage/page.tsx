@@ -12,6 +12,7 @@ import {
 import { badgeSnippet } from "@/lib/badge";
 import { absolute } from "@/lib/archive";
 import { Logo, CopyText } from "@/components/ui";
+import { BannerPicker } from "@/components/banner-picker";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -41,6 +42,8 @@ async function save(data: FormData) {
   const edits = listingEdits.safeParse({
     tagline: data.get("tagline"),
     description: data.get("description"),
+    hideRatings: data.get("hideRatings") === "on",
+    bannerStyle: data.get("bannerStyle") || "default",
   });
   if (!edits.success) redirect("/manage?status=invalid");
   if (!(await updateManagedListing(session, edits.data)))
@@ -116,6 +119,25 @@ export default async function Manage({
                   defaultValue={listing.description || ""}
                 />
               </label>
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 14,
+                  fontWeight: 500,
+                  cursor: "pointer",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  name="hideRatings"
+                  defaultChecked={Boolean(listing.hide_ratings)}
+                  style={{ width: "auto", margin: 0 }}
+                />
+                Hide ratings &amp; reviews on my product page and listings
+              </label>
+              <BannerPicker initial={listing.banner_style} />
               {status === "saved" && <p role="status">Changes saved.</p>}
               {status === "invalid" && (
                 <p role="alert">

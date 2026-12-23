@@ -1,24 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
   <defs>
     <linearGradient id="bidapest-upper" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#5B6475" />
-      <stop offset=".55" stop-color="#242A36" />
-      <stop offset="1" stop-color="#101522" />
+      <stop stop-color="#475569" />
+      <stop offset=".55" stop-color="#1e293b" />
+      <stop offset="1" stop-color="#0f172a" />
     </linearGradient>
     <linearGradient id="bidapest-lower" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#303848" />
-      <stop offset="1" stop-color="#090B10" />
+      <stop stop-color="#1e293b" />
+      <stop offset="1" stop-color="#020617" />
     </linearGradient>
   </defs>
-  <path
-    fill="url(#bidapest-upper)"
-    fill-rule="evenodd"
-    d="M3 7.3Q3 5.8 4.5 5.3L17 1.5C28 -2 32 12 22 15.5L3 22ZM10 10V14L18.5 11C21.3 10 20.3 6.7 17.5 7.6Z"
-  />
-  <path
-    fill="url(#bidapest-lower)"
-    fill-rule="evenodd"
-    d="M3 24.5L24.7 16.6C32 19.5 30 30.5 20 30.5H5Q3 30.5 3 28.5ZM10.5 25.5H19C22.7 25.5 22.5 21.2 19.5 22.2Z"
-  />
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+  <g transform="translate(5.2 4.6) scale(0.68)">
+    <path
+      fill="url(#bidapest-upper)"
+      fill-rule="evenodd"
+      d="M3 7.3Q3 5.8 4.5 5.3L17 1.5C28 -2 32 12 22 15.5L3 22ZM10 10V14L18.5 11C21.3 10 20.3 6.7 17.5 7.6Z"
+    />
+    <path
+      fill="url(#bidapest-lower)"
+      fill-rule="evenodd"
+      d="M3 24.5L24.7 16.6C32 19.5 30 30.5 20 30.5H5Q3 30.5 3 28.5ZM10.5 25.5H19C22.7 25.5 22.5 21.2 19.5 22.2Z"
+    />
+  </g>
 </svg>
-

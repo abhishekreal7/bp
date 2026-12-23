@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BANNER_STYLE_IDS } from "./banner-styles";
 export const kinds = [
   "SaaS Directory",
   "Newsletter",
@@ -50,7 +51,12 @@ export const website = z
   .refine((v) => {
     try {
       const u = new URL(v);
-      return !u.username && !u.password && domain.safeParse(u.hostname).success;
+      return (
+        !u.username &&
+        !u.password &&
+        !u.port &&
+        domain.safeParse(u.hostname).success
+      );
     } catch {
       return false;
     }
@@ -66,21 +72,28 @@ export const creative = z.object({
 });
 export const listingMinimumCents = 100;
 export const rankIncrement = 100;
+export const splitTags = (value: string) => value.split(",").map(tag => tag.trim()).filter(Boolean);
+export const listingTags = z.string().max(124).regex(/^[^\r\n]+$/)
+  .transform(value => value.split(",").map(tag => tag.trim()))
+  .pipe(z.array(z.string().min(1).max(40)).min(1).max(3))
+  .refine(tags => new Set(tags.map(tag => tag.toLowerCase())).size === tags.length, "Choose distinct tags")
+  .transform(tags => tags.join(", "));
+
 export const bidInput = z.object({
   targetSlug: z.string().regex(/^[a-z0-9-]{1,67}$/).optional(),
   targetStarterDomain: domain.optional(),
   id: z.uuid(),
   email: z.email().trim().toLowerCase().max(254),
-  name: z.string().trim().min(2).max(60),
-  url: website,
-  ...creative.partial().shape,
-  category: z
+  name: z
     .string()
     .trim()
-    .min(1)
-    .max(40)
-    .regex(/^[^\r\n]+$/)
-    .optional(),
+    .min(2)
+    .max(60)
+    .regex(/^[^\r\n]+$/),
+  url: website,
+  ...creative.partial().shape,
+  category: listingTags.optional(),
+  bannerStyle: z.enum(BANNER_STYLE_IDS).optional(),
   description: z.string().trim().min(1).max(1600).optional(),
   buy: z.boolean(),
   cents: amount,

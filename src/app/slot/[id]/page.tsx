@@ -8,7 +8,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  if (!z.uuid().safeParse(id)) notFound();
+  if (!z.uuid().safeParse(id).success) notFound();
   const [a] = await auctions(undefined, id);
   if (!a) notFound();
   return (

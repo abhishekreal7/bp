@@ -8,6 +8,7 @@ export type Product = {
   id: string | null;
   name: string | null;
   slug: string;
+  category?: string | null;
   tagline: string | null;
   logo: string | null;
   url: string | null;
@@ -25,11 +26,25 @@ export type BoardEvent = {
   at: string;
   spotlight: boolean;
 };
+export type BoardQuery = {
+  limit?: number;
+  offset?: number;
+  q?: string;
+  category?: string;
+  sort?: "top" | "newest";
+};
+export const BOARD_PAGE_SIZE = 100;
+export const BOARD_MAX_PAGE_SIZE = 100;
 export type Board = {
   auction: Auction;
   now: number;
   connected: boolean;
   leaders: Product[];
+  totalLeaders?: number;
+  hasMore?: boolean;
+  offset?: number;
+  limit?: number;
+  availableCategories?: string[];
   activity?: BoardEvent[];
   earlyBackersRemaining?: number;
   featuredClicks?: Record<string, number>;
@@ -37,6 +52,9 @@ export type Board = {
   reserved: boolean;
   testMode?: boolean;
 };
+function escapeLike(value: string) {
+  return value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+}
 export async function featuredClickCounts(): Promise<Record<string, number>> {
   const rows = await db<{ domain: string; count: string | number }[]>`
     select domain, count from featured_clicks
@@ -65,20 +83,73 @@ export async function ensureRound() {
     return { a, org };
   });
 }
-export async function board(): Promise<Board> {
+export async function board(options: BoardQuery = {}): Promise<Board> {
+  const limit = Math.max(
+    1,
+    Math.min(BOARD_MAX_PAGE_SIZE, Math.trunc(options.limit ?? BOARD_PAGE_SIZE)),
+  );
+  const offset = Math.max(0, Math.trunc(options.offset ?? 0));
+  const q = (options.q ?? "").trim().slice(0, 100);
+  const category = (options.category ?? "").trim().slice(0, 40);
+  const sort = options.sort === "newest" ? "newest" : "top";
+  const pattern = q ? `%${escapeLike(q)}%` : null;
+
   const { a, org } = await ensureRound();
   const featuredClicks = await featuredClickCounts();
   const backers = await db<
     { product_slug: string }[]
   >`select product_slug from early_backers where org_id=${org}`;
   const backerSlugs = new Set(backers.map((row) => row.product_slug));
-  const leaders = await db<Product[]>`select * from (
-    select distinct on (product_slug) id,name,url,tagline,logo,cents,winner,product_slug slug,
-      coalesce(held_since,created_at) created_at,
-      min(b.created_at) over (partition by product_slug) listed_at
-    from bids b where auction_id=${a.id} and review='approved'
-    order by product_slug,cents desc,winner desc,created_at asc,id
-    ) ranked order by cents desc,winner desc,created_at asc,id`;
+  const categoryRows = await db<{ category: string }[]>`
+    select distinct trim(tag) as category
+    from bids b cross join lateral unnest(string_to_array(coalesce(nullif(b.category, ''), 'Project'), ',')) as tags(tag)
+    where b.auction_id=${a.id} and b.review='approved'
+    order by category`;
+  const availableCategories = categoryRows.map((r) => r.category);
+
+  const filterClause = db`
+    where true
+    ${category ? db`and ${category} = any(regexp_split_to_array(coalesce(nullif(ranked.category, ''), 'Project'), ' *, *'))` : db``}
+    ${
+      pattern
+        ? db`and (
+            ranked.name ilike ${pattern} escape '\\'
+            or coalesce(ranked.tagline, '') ilike ${pattern} escape '\\'
+            or coalesce(ranked.category, '') ilike ${pattern} escape '\\'
+            or coalesce(ranked.url, '') ilike ${pattern} escape '\\'
+          )`
+        : db``
+    }`;
+  const orderClause =
+    sort === "newest"
+      ? db`order by ranked.listed_at desc, ranked.cents desc, ranked.winner desc, ranked.created_at asc, ranked.id`
+      : db`order by ranked.cents desc, ranked.winner desc, ranked.created_at asc, ranked.id`;
+
+  const [{ total }] = await db<{ total: number }[]>`
+    with ranked as (
+      select distinct on (product_slug)
+        product_slug, name, tagline, category, url
+      from bids b
+      where auction_id=${a.id} and review='approved'
+      order by product_slug, cents desc, winner desc, created_at asc, id
+    )
+    select count(*)::int as total from ranked ${filterClause}`;
+
+  const leaders = await db<Product[]>`
+    with ranked as (
+      select distinct on (product_slug)
+        id, name, url, tagline, logo, category, cents, winner, product_slug slug,
+        coalesce(held_since, created_at) created_at,
+        min(b.created_at) over (partition by product_slug) listed_at
+      from bids b
+      where auction_id=${a.id} and review='approved'
+      order by product_slug, cents desc, winner desc, created_at asc, id
+    )
+    select id, name, url, tagline, logo, category, cents, winner, slug, created_at, listed_at
+    from ranked
+    ${filterClause}
+    ${orderClause}
+    limit ${limit} offset ${offset}`;
   // Keep repeat bids in the feed even though the rankings group by product.
   const activity = await db<BoardEvent[]>`
     select b.id, b.product_slug slug, b.name, b.cents,
@@ -91,16 +162,15 @@ export async function board(): Promise<Board> {
         where p.bid_id=b.id and p.state='succeeded' and p.confirmed_live
       )
     order by "at" desc, b.id desc limit 10`;
-  const recent = leaders;
-  if (recent.length) {
+  if (leaders.length) {
     const stats = await db<{ slug: string; clicks: number }[]>`
       select b.product_slug slug, count(*)::int clicks
       from clicks c join bids b on b.id=c.bid_id
       where b.auction_id=${a.id} and b.review='approved'
-        and b.product_slug in ${db(recent.map((p) => p.slug))}
+        and b.product_slug in ${db(leaders.map((p) => p.slug))}
       group by b.product_slug`;
     const totals = new Map(stats.map((row) => [row.slug, row.clicks]));
-    for (const p of recent) {
+    for (const p of leaders) {
       p.clicks = totals.get(p.slug) ?? 0;
       p.earlyBacker = backerSlugs.has(p.slug);
     }
@@ -126,6 +196,11 @@ export async function board(): Promise<Board> {
     earlyBackersRemaining: 10 - backers.length,
     featuredClicks,
     leaders,
+    totalLeaders: total,
+    hasMore: offset + leaders.length < total,
+    offset,
+    limit,
+    availableCategories,
     reserved: !!active,
   };
 }

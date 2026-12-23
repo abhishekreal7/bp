@@ -37,24 +37,38 @@ const placements = (slug?: string) => db`
  ${slug ? db`and b.product_slug=${slug}` : db``}`;
 
 // Preserve previously supplied details when a repeat buyer leaves fields blank.
+// Aggregate clicks once per eligible bid instead of a correlated subquery per row.
 const listings = db`
- select slug,(array_agg(name order by current desc,paid_at desc))[1] as name,
- (array_agg(url order by current desc,paid_at desc))[1] as url,
- (array_agg(logo order by paid_at desc) filter (where logo is not null))[1] as logo,
- coalesce((array_agg(tagline order by paid_at desc) filter (where tagline is not null))[1],'Featured on Bidapest') as tagline,
- coalesce((array_agg(category order by paid_at desc) filter (where category is not null))[1],'Project') as category,
- (array_agg(description order by paid_at desc) filter (where description is not null))[1] as description,
- bool_or(current) as current,bool_or(spotlight) as spotlight,bool_or(early_backer) as early_backer,
- sum((select count(*) from clicks c where c.bid_id=eligible.id))::int as clicks,
- max(cents) as cents,min(paid_at) as listed,max(updated_at) as updated
- from eligible group by slug`;
+ select eligible.slug,(array_agg(eligible.name order by eligible.current desc,eligible.paid_at desc))[1] as name,
+ (array_agg(eligible.url order by eligible.current desc,eligible.paid_at desc))[1] as url,
+ (array_agg(eligible.logo order by eligible.paid_at desc) filter (where eligible.logo is not null))[1] as logo,
+ coalesce((array_agg(eligible.tagline order by eligible.paid_at desc) filter (where eligible.tagline is not null))[1],'Featured on Bidapest') as tagline,
+ coalesce((array_agg(eligible.category order by eligible.paid_at desc) filter (where eligible.category is not null))[1],'Project') as category,
+ (array_agg(eligible.description order by eligible.paid_at desc) filter (where eligible.description is not null))[1] as description,
+ bool_or(eligible.current) as current,bool_or(eligible.spotlight) as spotlight,bool_or(eligible.early_backer) as early_backer,
+ coalesce(sum(cc.click_count),0)::int as clicks,
+ max(eligible.cents) as cents,min(eligible.paid_at) as listed,max(eligible.updated_at) as updated
+ from eligible
+ left join (
+   select bid_id, count(*)::int as click_count
+   from clicks
+   where bid_id in (select id from eligible)
+   group by bid_id
+ ) cc on cc.bid_id = eligible.id
+ group by eligible.slug`;
 
-export function directory(exclude?: string) {
+export function directory(exclude?: string, limit?: number) {
+  const safeLimit =
+    limit != null && Number.isFinite(limit) && limit > 0
+      ? Math.trunc(limit)
+      : undefined;
   return db<
     Listing[]
   >`with eligible as (${placements()}) select * from (${listings}) as catalog
  ${exclude ? db`where slug<>${exclude}` : db``}
- order by current desc,updated desc,slug ${exclude ? db`limit 4` : db``}`;
+ order by current desc,updated desc,slug ${
+   exclude ? db`limit 4` : safeLimit ? db`limit ${safeLimit}` : db``
+ }`;
 }
 export const profile = cache(async (slug: string) => {
   if (!/^[a-z0-9-]{1,67}$/.test(slug)) return;
@@ -68,6 +82,30 @@ export function archiveDates() {
   return db<
     { slug: string; updated: Date }[]
   >`select slug,max(updated_at) updated from (${placements()}) e group by slug order by updated desc,slug`;
+}
+export type HallOfFameEntry = {
+  slug: string;
+  name: string;
+  logo: string | null;
+  url: string;
+  current: boolean;
+  held: number;
+};
+
+export function hallOfFame() {
+  return db<HallOfFameEntry[]>`
+    with eligible as (${placements()}), reigns as (
+      select slug, bool_or(current) as current,
+        sum(held_ms + coalesce(greatest(extract(epoch from now()-held_since)*1000,0),0))::float8 as held
+      from eligible
+      where spotlight
+        and exists (select 1 from payments p where p.bid_id=eligible.id and p.state='succeeded' and p.confirmed_live)
+        and (current or held_ms>0)
+      group by slug
+    )
+    select catalog.slug,catalog.name,catalog.logo,catalog.url,reigns.current,reigns.held
+    from (${listings}) catalog join reigns using (slug)
+    order by reigns.held desc,catalog.slug`;
 }
 export function founderUpdates() {
   return db<

@@ -1,0 +1,54 @@
+button.tagTrigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 0 12px;
+  min-height: 42px;
+  background: white;
+  border: 1px solid #dbe3f1;
+  border-radius: 10px;
+  font: inherit;
+  text-align: left;
+  color: #172039;
+  cursor: pointer;
+}
+.tagTrigger span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tagTrigger svg { flex: none; }
+dialog.productTagPicker {
+  margin: auto;
+  width: min(440px, 94vw);
+  max-height: 90dvh;
+  padding: 24px;
+  background: white;
+  color: #152038;
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 18px 60px #12254b33;
+  font-size: 14px;
+}
+.productTagPicker::backdrop { background: #101d3e55; }
+.productTagPicker :is(.tagHeading, .tagChoices, .tagCustom, button) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.productTagPicker .tagHeading { justify-content: space-between; }
+.productTagPicker strong { font-size: 21px; letter-spacing: -.04em; }
+.productTagPicker p { margin: 8px 0 18px; color: #596884; }
+.productTagPicker .tagChoices { flex-wrap: wrap; }
+.productTagPicker button, .productTagPicker input {
+  background: white;
+  border: 1px solid #dce4f1;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font: inherit;
+  color: inherit;
+}
+.productTagPicker button { cursor: pointer; overflow-wrap: anywhere; }
+.productTagPicker button[aria-pressed=true] { background: #eff4ff; border-color: #82a1ff; color: #214bd6; }
+.productTagPicker button:disabled { opacity: .45; cursor: default; }
+.productTagPicker .tagCustom { margin: 20px 0; }
+.productTagPicker input { min-width: 0; flex: 1; }
+.productTagPicker .tagDone { background: #315efb; color: white; padding-inline: 24px; }

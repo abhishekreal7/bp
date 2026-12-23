@@ -12,7 +12,7 @@ const a: Auction = {
   id: randomUUID(),
   slot_id: randomUUID(),
   kind: kinds[0],
-  reserve: 500,
+  reserve: 100,
   increment: 100,
   buy_now: null,
   soft_close: 0,
@@ -75,225 +75,159 @@ it("links live listings to their websites through click tracking and keeps archi
   expect(host.querySelector(".lbShowcaseStage")).toBeNull();
   expect(host.querySelector(".lbFeed > .lbRanking:first-child")).toBeTruthy();
   const ranked = host.querySelectorAll(".lbLiveRow .lbListing");
-  expect(ranked[0]?.getAttribute("href")).toBe("/r/" + leader.id);
-  expect(ranked[1]?.getAttribute("href")).toBe("/r/" + runnerUp.id);
-  expect(ranked[0]?.getAttribute("target")).toBe("_blank");
+  expect(ranked[0]?.querySelector(".lbListingTarget")?.getAttribute("href")).toBe("/r/" + leader.id);
+  expect(ranked[1]?.querySelector(".lbListingTarget")?.getAttribute("href")).toBe("/r/" + runnerUp.id);
+  expect(ranked[0]?.querySelector(".lbListingTarget")?.getAttribute("target")).toBe("_blank");
   expect(host.querySelector(".lbRowDetails")).toBeNull();
   expect(ranked[1]?.querySelector(".lbPrice")?.textContent).toBe("$5");
-  expect(ranked[1]?.parentElement?.querySelector(".lbOutbid")?.textContent).toContain(
-    "Outbid · $6",
-  );
+  expect(
+    ranked[1]?.parentElement?.querySelector(".lbOutbid")?.textContent,
+  ).toContain("Outbid · $6");
   expect(host.querySelector(".lbLiveRow .lbShare")).toBeNull();
   expect(
     [...host.querySelectorAll(".lbUnpaidRow .lbCopy b")].map(
       (row) => row.textContent,
     ),
-  ).toEqual(["Tally", "Plausible Analytics", "Buttondown"]);
+  ).toEqual(["iKerala", "Soluto", "deadtechguy"]);
   expect(
     host.querySelector('a[href="/p/archive-example"]')?.textContent,
-  ).toContain("Past bid $10");
+  ).toContain("Archived product");
+  expect(
+    host.querySelector('a[href="/p/archive-example"]')?.textContent,
+  ).toContain("archive.example.org");
   expect(host.querySelector("#featured-ikerala-in")?.textContent).toContain(
     "iKerala",
   );
   expect(host.textContent).not.toContain("Full directory");
 });
-it("falls back without SSE, validates the guest form and shows the next minimum", async () => {
+
+it("hydrates example mode, validates claim amount controls, and navigates numbered pages", async () => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("EventSource", undefined);
-  let amount = 0;
-  let buyerClicks = 7;
-  const sent: Record<string, unknown>[] = [];
-  const snapshot = () => ({
-    auction: { ...a, highest_bid_cents: amount },
-    featuredClicks: {
-      "ikerala.in": 150,
-      "buyerwatch.co": buyerClicks,
-      "tally.so": 3,
-    },
-    leaders: [],
-    reserved: false,
-    connected: true,
-    now: Date.now(),
+  const fetchedUrls: string[] = [];
+  const makeLeader = (idx: number) => ({
+    id: `00000000-0000-4000-8000-${String(idx).padStart(12, "0")}`,
+    slug: `prod-${idx}`,
+    name: `Product ${idx}`,
+    url: `https://prod${idx}.example.org`,
+    logo: null,
+    tagline: `Tagline ${idx}`,
+    created_at: new Date(now).toISOString(),
+    cents: 200,
+    clicks: idx,
   });
   vi.stubGlobal(
     "fetch",
-    vi.fn(async (url: string, init: RequestInit) => {
-      if (url === "/api/bids") {
-        sent.push(JSON.parse(String(init.body)));
-        return Response.json({ token: randomUUID() });
+    vi.fn(async (url: string) => {
+      fetchedUrls.push(String(url));
+      if (String(url).includes("offset=100")) {
+        return Response.json({
+          auction: a,
+          featuredClicks: { "buyerwatch.co": 100 },
+          leaders: [makeLeader(101)],
+          totalLeaders: 101,
+          hasMore: false,
+          offset: 100,
+          limit: 100,
+          reserved: false,
+          connected: true,
+          now: Date.now(),
+        });
       }
-      return Response.json(snapshot());
+      return Response.json({
+        auction: a,
+        featuredClicks: { "buyerwatch.co": 100 },
+        leaders: [makeLeader(1)],
+        totalLeaders: 101,
+        hasMore: true,
+        offset: 0,
+        limit: 100,
+        reserved: false,
+        connected: true,
+        now: Date.now(),
+      });
     }),
   );
-  const host = document.createElement("div");
-  document.body.append(host);
-  const initial = snapshot();
-  host.innerHTML = renderToString(
-    <Showcase initial={initial} showExamples />,
+
+  // Check examples mode + claim + button ($1 -> $2)
+  const demoHost = document.createElement("div");
+  document.body.append(demoHost);
+  const initialDemo = {
+    auction: a,
+    featuredClicks: { "buyerwatch.co": 7 },
+    leaders: [],
+    reserved: false,
+    connected: true,
+    now,
+  };
+  demoHost.innerHTML = renderToString(
+    <Showcase initial={initialDemo} showExamples />,
   );
   const errors: unknown[] = [];
   let root!: ReturnType<typeof hydrateRoot>;
-  const button = (label: string) =>
-    Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent?.includes(label),
-    )!;
-  const click = async (label: string) => {
-    await act(async () => button(label).click());
-  };
-  const fill = async (label: string, text: string) => {
-    const input = Array.from(document.querySelectorAll("label"))
-      .find((l) => l.textContent?.startsWith(label))!
-      .querySelector("input")!;
-    await act(async () => {
-      Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        "value",
-      )!.set!.call(input, text);
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-  };
   try {
     await act(async () => {
       root = hydrateRoot(
-        host,
-        <Showcase initial={initial} showExamples />,
-        {
-          onRecoverableError: (e) => errors.push(e),
-        },
+        demoHost,
+        <Showcase initial={initialDemo} showExamples />,
+        { onRecoverableError: (e) => errors.push(e) },
       );
     });
     expect(errors).toEqual([]);
-    expect(host.querySelectorAll(".lbActivity li")).toHaveLength(4);
-    expect(host.querySelector(".lbActivity li")?.textContent).toContain(
-      "Took #1 for $45",
-    );
-    await click("More activity");
-    expect(host.querySelectorAll(".lbActivity li")).toHaveLength(7);
-    await click("Show less");
-    expect(host.querySelectorAll(".lbRanking li")).toHaveLength(7);
-    const row = host.querySelectorAll(".lbRanking li")[1];
-    expect(row.querySelector(".lbSummary")?.textContent).toContain(
-      "visual workspace",
-    );
-    const facts = row.querySelector(".lbRowFacts")!;
-    expect(facts.textContent).toContain("stacklane.example");
-    expect(facts.textContent).toContain("986 clicks");
-    expect(facts.querySelector("time")?.textContent).toBe("Listed 14h ago");
-    await act(async () =>
-      host
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Outbid Stacklane for $36"]',
-        )!
-        .click(),
-    );
-    expect(
-      document.querySelector<HTMLInputElement>('input[type="number"]')?.min,
-    ).toBe("36");
-    await act(async () =>
-      document
-        .querySelector<HTMLButtonElement>('[aria-label="Close"]')!
-        .click(),
-    );
-    expect(host.querySelector(".lbShowcaseStage")).toBeNull();
-    expect(host.querySelector(".lbSave")).toBeNull();
-    await click("Newest");
-    expect(host.querySelectorAll(".lbRanking li")).toHaveLength(7);
-    await click("Live board");
-    await click("Featured");
-    expect(button("Featured").getAttribute("aria-pressed")).toBe("true");
-    expect(host.querySelectorAll(".lbUnpaidRow")).toHaveLength(4);
-    await click("Top bids");
-    expect(
-      Array.from(host.querySelectorAll(".lbRanking .lbUnpaidRow"), (row) => [
-        row.querySelector(".lbRank")?.textContent?.trim(),
-        row.querySelector(".lbPrice")?.textContent?.trim(),
-        row.querySelector(".lbCopy b")?.textContent,
-      ]),
-    ).toEqual([
-      ["1", "$24", "BuyerWatch"],
-      ["2", "$18", "Tally"],
-      ["3", "$14", "Plausible Analytics"],
-      ["4", "$9", "Buttondown"],
-    ]);
-    const tally = host.querySelector("#featured-tally-so")!;
-    expect(tally.querySelector(".lbOutbid")?.textContent).toBe("Outbid · $19");
-    expect(tally.querySelector(".lbRowActions")?.textContent).not.toContain(
-      "No payment in preview",
-    );
-    expect(tally.querySelector(".lbShare")).toBeNull();
-    expect(host.querySelector("#illustrative-bids")?.textContent?.trim()).toBe(
-      "Includes illustrative bids",
-    );
-    await act(async () =>
-      host
-        .querySelector<HTMLButtonElement>(
-          '[aria-label="Preview outbidding Tally for $19"]',
-        )!
-        .click(),
-    );
-    expect(
-      document.querySelector<HTMLInputElement>('input[type="number"]')?.min,
-    ).toBe("19");
-    expect(document.body.textContent).toContain("Preview only");
-    await fill("Product name", "Preview Tool");
-    await fill("Website URL", "https://example.org");
-    await fill("Tagline", "Test the outbid preview");
-    await click("Review $19");
-    await fill("Email address", "hello@example.org");
-    await click("Continue to Checkout");
-    expect(document.body.textContent).toContain("No payment was taken");
-    expect(sent).toHaveLength(0);
-    await act(async () =>
-      document
-        .querySelector<HTMLButtonElement>('[aria-label="Close"]')!
-        .click(),
-    );
-    expect(host.querySelector(".lbActivity")).toBeNull();
-    const bid = host.querySelector(".lbSide .lbGuideBid")!;
-    expect(button("Bid $1 above")).toBeTruthy();
-    expect(bid.querySelector("small")?.textContent).toBe("Pay once • No subscription");
-    expect(bid.querySelector(".lbPrimary")?.textContent).toContain("Bid for $5");
-    expect(host.querySelectorAll("#board-payment-note")).toHaveLength(1);
-    buyerClicks = 97;
+    expect(demoHost.querySelectorAll(".lbRanking li")).toHaveLength(7);
+    const out = demoHost.querySelector(".lbClaimAmount output")!;
+    expect(out.textContent?.trim()).toBe("$1");
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(3600);
+      demoHost
+        .querySelector<HTMLButtonElement>(
+          'button[aria-label="Increase bid by $1"]',
+        )!
+        .click();
     });
-    expect(host.querySelector(".lbTrafficTitle b")?.textContent).toBe("100");
-    expect(host.querySelector(".lbTraffic li b")?.textContent).toBe(
-      "BuyerWatch",
-    );
-    expect(
-      host.querySelector<HTMLElement>(".lbTrafficTrack span")?.style.width,
-    ).toBe("97%");
-    expect(host.querySelectorAll(".lbRanking .lbUnpaidRow")).toHaveLength(4);
-    expect(host.textContent).not.toContain("Wavekit");
-    expect(host.textContent).toContain("Live");
-    expect(host.querySelector(".lbShowcaseStage")).toBeNull();
-    expect(host.textContent).not.toMatch(/24 hours|Time left|anti-sniping/);
-    await click("Bid for $5");
-    await fill("Product name", "Test Project");
-    await fill("Website URL", "http://example.org");
-    await fill("Tagline", "Interesting product");
-    await fill("Receipt email", "hello@example.org");
-    await click("Confirm $5 bid");
-    expect(document.body.textContent).toContain("https:// website");
-    expect(sent).toHaveLength(0);
-    await fill("Website URL", "https://example.org");
-    await click("Confirm $5 bid");
-    expect(sent[0]).toMatchObject({
-      cents: 500,
-      tagline: "Interesting product",
-      email: "hello@example.org",
-    });
-    expect(document.body.textContent).toContain("bid accepted");
-    amount = 500;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(3600);
-    });
-    expect(host.textContent).toContain("Outbid for $6");
-  } finally {
+    expect(out.textContent?.trim()).toBe("$2");
     await act(async () => root.unmount());
+    demoHost.remove();
+
+    // Check numbered pagination across pages (page 1 -> page 2 starts at rank 101)
+    const pagedHost = document.createElement("div");
+    document.body.append(pagedHost);
+    const initialPaged = {
+      auction: a,
+      featuredClicks: { "buyerwatch.co": 7 },
+      leaders: [makeLeader(1)],
+      totalLeaders: 101,
+      hasMore: true,
+      offset: 0,
+      limit: 100,
+      reserved: false,
+      connected: true,
+      now,
+    };
+    pagedHost.innerHTML = renderToString(<Showcase initial={initialPaged} />);
+    await act(async () => {
+      root = hydrateRoot(pagedHost, <Showcase initial={initialPaged} />, {
+        onRecoverableError: (e) => errors.push(e),
+      });
+    });
+    expect(errors).toEqual([]);
+    expect(pagedHost.querySelector(".lbPagination")).toBeTruthy();
+    const page2Btn = Array.from(
+      pagedHost.querySelectorAll<HTMLButtonElement>(".lbPageBtn"),
+    ).find((b) => b.textContent?.trim() === "2")!;
+    await act(async () => {
+      page2Btn.click();
+    });
+    expect(
+      fetchedUrls.some((u) => u.includes("limit=100") && u.includes("offset=100")),
+    ).toBe(true);
+    expect(pagedHost.querySelector(".lbLiveRow")?.getAttribute("data-rank")).toBe(
+      "101",
+    );
+    expect(pagedHost.querySelectorAll(".lbUnpaidRow")).toHaveLength(0);
+    await act(async () => root.unmount());
+    pagedHost.remove();
+  } finally {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }

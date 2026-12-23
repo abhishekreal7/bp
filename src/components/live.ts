@@ -6,6 +6,7 @@ export function useLive(
   slot?: string,
   initial = 0,
   enabled = true,
+  streamUpdates = true,
 ) {
   const ref = useRef(refresh);
   ref.current = refresh;
@@ -49,7 +50,7 @@ export function useLive(
     }
     void sync();
     const src =
-      typeof EventSource !== "undefined"
+      streamUpdates && typeof EventSource !== "undefined"
         ? new EventSource("/api/live" + (slot ? "?slot=" + slot : ""))
         : null;
     src?.addEventListener("clock", (e) => {
@@ -81,6 +82,6 @@ export function useLive(
       src?.close();
       window.removeEventListener("online", sync);
     };
-  }, [slot, enabled]);
+  }, [slot, enabled, streamUpdates]);
   return { now, online };
 }

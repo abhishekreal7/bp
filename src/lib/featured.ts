@@ -34,7 +34,7 @@ export const directorySpotlights = [
 export const featuredSites = [
   {
     name: "BuyerWatch",
-    logo: "https://www.buyerwatch.co/buyerwatch-icon.png",
+    logo: "/featured/buyerwatch-icon.png",
     url: "https://www.buyerwatch.co/",
     domain: "buyerwatch.co",
     listed: "2026-12-18",

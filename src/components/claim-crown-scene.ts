@@ -107,6 +107,7 @@ export function mountClaimCrown(canvas: HTMLCanvasElement, motion: MediaQueryLis
   scene.add(key, fill);
 
   let visible = true;
+  let active = true;
   let elapsed = 0;
   let previousTime: number | undefined;
   function render() {
@@ -124,7 +125,7 @@ export function mountClaimCrown(canvas: HTMLCanvasElement, motion: MediaQueryLis
   function updateAnimation() {
     previousTime = undefined;
     renderer.setAnimationLoop(
-      visible && !motion.matches
+      active && visible && !motion.matches
         ? (time) => {
             if (previousTime !== undefined) elapsed += (time - previousTime) / 1000;
             previousTime = time;
@@ -134,7 +135,6 @@ export function mountClaimCrown(canvas: HTMLCanvasElement, motion: MediaQueryLis
           }
         : null,
     );
-    render();
   }
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -147,7 +147,7 @@ export function mountClaimCrown(canvas: HTMLCanvasElement, motion: MediaQueryLis
   resize();
   updateAnimation();
 
-  return () => {
+  function dispose() {
     renderer.setAnimationLoop(null);
     observer.disconnect();
     sizeObserver.disconnect();
@@ -163,5 +163,14 @@ export function mountClaimCrown(canvas: HTMLCanvasElement, motion: MediaQueryLis
     reflection.dispose();
     renderer.dispose();
     delete canvas.dataset.ready;
+  }
+
+  return {
+    setActive(next: boolean) {
+      if (active === next) return;
+      active = next;
+      updateAnimation();
+    },
+    dispose,
   };
 }

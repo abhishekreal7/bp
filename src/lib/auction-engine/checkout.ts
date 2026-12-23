@@ -163,6 +163,12 @@ async function award(
     : await t`insert into bids(auction_id,key,cents,email,name,url,fingerprint,tagline,logo,category,description,buy,winner,review,created_at)
  values(${id},${key},${cents},${email},${name},${url},${fingerprint},${tagline ?? null},${logo ?? null},${data.category ?? null},${data.description ?? null},${buy},${!spot || takesSpotlight},${spot ? "approved" : "pending"},clock_timestamp()) returning id,token,product_slug,review`;
   requireThat(bid, "Bid is no longer eligible", 409);
+  if (spot && data.bannerStyle && data.bannerStyle !== "default" && bid.product_slug) {
+    await t`insert into product_settings (product, hide_ratings, banner_style, updated_at)
+      values (${bid.product_slug}, false, ${data.bannerStyle}, now())
+      on conflict (product) do update
+      set banner_style = excluded.banner_style, updated_at = now()`;
+  }
   if (payment) {
     const live = !a.sandbox && merchant(a.external_id)?.mode === "live_mode";
     await t`insert into payments(auction_id,bid_id,intent,key,fingerprint,cents,state,confirmed_live) values(${id},${bid.id},${payment},${key},${fingerprint},${cents},'succeeded',${live})`;

@@ -1,0 +1,1 @@
+CREATE INDEX "rank_approved" ON "bids" USING btree ("auction_id","cents" DESC NULLS LAST,"winner" DESC NULLS LAST,"created_at","id") WHERE review = 'approved';

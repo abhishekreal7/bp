@@ -17,6 +17,24 @@ import {
 import { sql } from "drizzle-orm";
 const id = () => uuid().primaryKey().defaultRandom();
 const time = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+export const productReviews = pgTable("product_reviews", {
+  product: text().notNull(),
+  reviewer: uuid().notNull(),
+  stars: integer().notNull(),
+  body: text().notNull(),
+  updated_at: time(),
+}, (t) => [
+  primaryKey({ columns: [t.product, t.reviewer] }),
+  check("product_reviews_stars_check", sql`${t.stars} between 1 and 5`),
+  check("product_reviews_body_check", sql`char_length(${t.body}) <= 1000`),
+  index("product_reviews_recent").on(t.product, t.updated_at.desc()),
+]);
+export const productSettings = pgTable("product_settings", {
+  product: text().primaryKey(),
+  hide_ratings: boolean().notNull().default(false),
+  banner_style: text(),
+  updated_at: time(),
+});
 export const organizations = pgTable("organizations", {
   id: id(),
   name: text().notNull(),
@@ -167,6 +185,15 @@ export const bids = pgTable(
     unique("bid_once").on(t.auction_id, t.key),
     index("product_history").on(t.product_slug, t.created_at),
     index("rank").on(t.auction_id, t.cents),
+    index("rank_approved")
+      .on(
+        t.auction_id,
+        t.cents.desc(),
+        t.winner.desc(),
+        t.created_at.asc(),
+        t.id,
+      )
+      .where(sql`review = 'approved'`),
     uniqueIndex("one_winner")
       .on(t.auction_id)
       .where(sql`winner`),
@@ -275,6 +302,26 @@ export const featuredClicks = pgTable("featured_clicks", {
   domain: text().primaryKey(),
   count: bigint({ mode: "number" }).notNull().default(0),
 });
+export const badgeListings = pgTable(
+  "badge_listings",
+  {
+    id: id(),
+    slug: text().notNull().unique(),
+    name: text().notNull(),
+    url: text().notNull().unique(),
+    domain: text().notNull().unique(),
+    tagline: text().notNull(),
+    category: text().notNull().default("Project"),
+    logo: text(),
+    email: text().notNull(),
+    proof_type: text().notNull().default("badge"),
+    proof_url: text(),
+    verified_at: time(),
+    created_at: time(),
+    active: boolean().notNull().default(true),
+  },
+  (t) => [index("badge_active_created").on(t.active, t.created_at)],
+);
 export const impressions = pgTable("impressions", {
   auction_id: auction().primaryKey(),
   count: bigint({ mode: "number" }).notNull().default(0),

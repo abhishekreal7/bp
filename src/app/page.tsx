@@ -1,5 +1,13 @@
 import Showcase from "@/components/showcase";
-import { board, featuredClickCounts, type Board } from "@/lib/showcase";
+import {
+  bannerStylesFor,
+  ratingsFor,
+  ratingsHiddenFor,
+} from "@/lib/product-reviews";
+import { featuredSites, directorySpotlights } from "@/lib/featured";
+import { samples } from "@/lib/showcase-samples";
+import { headers } from "next/headers";
+import { BOARD_PAGE_SIZE, board, featuredClickCounts, type Board } from "@/lib/showcase";
 import { absolute, directory } from "@/lib/archive";
 import { Problem } from "@/lib/db";
 import { listingMinimumCents, rankIncrement } from "@/lib/shared";
@@ -7,18 +15,57 @@ import "./showcase.css";
 import "./leaderboard.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
-  title: "SaaS Leaderboard · Bidapest",
+  title: "bidapest.lol — Put your product on top",
   alternates: { canonical: absolute("/") },
   description:
     "Bid to pin your SaaS, newsletter, or project at #1 until outbid.",
 };
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams?: Promise<{
+    page?: string;
+    q?: string;
+    category?: string;
+    sort?: string;
+  }>;
+}) {
+  const params = (await searchParams) ?? {};
+  const pageNumber = Math.max(1, Math.trunc(Number(params.page) || 1));
+  const offset = (pageNumber - 1) * BOARD_PAGE_SIZE;
+  const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
+  const category =
+    typeof params.category === "string"
+      ? params.category.trim().slice(0, 40)
+      : "";
+  const sort = params.sort === "newest" ? "newest" : "top";
+  const showLocalPreview =
+    process.env.NODE_ENV === "development" &&
+    /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(
+      (await headers()).get("host") ?? "",
+    );
   const [snapshot, items] = await Promise.all([
-    board().catch((error: unknown) => {
-      if (error instanceof Problem && error.status === 503) return null;
-      throw error;
+    board({ limit: BOARD_PAGE_SIZE, offset, q, category, sort }).catch(
+      (error: unknown) => {
+        if (error instanceof Problem && error.status === 503) return null;
+        throw error;
+      },
+    ),
+    pageNumber === 1 ? directory(undefined, BOARD_PAGE_SIZE) : Promise.resolve([]),
+  ]);
+  const ratingKeys = [
+    ...(snapshot?.leaders ?? []).map(p => p.slug),
+    ...items.map(p => p.slug),
+    ...[...featuredSites, ...directorySpotlights].map(s => s.domain),
+    ...(showLocalPreview ? samples.map(([name]) => name.toLowerCase() + ".example") : []),
+  ];
+  const [ratings, hiddenRatings, bannerStyles] = await Promise.all([
+    ratingsFor(ratingKeys).catch(() => {
+      console.error("Could not load leaderboard ratings");
+      return {};
     }),
-    directory(),
+    ratingsHiddenFor(ratingKeys).catch(() => new Set<string>()),
+    bannerStylesFor(ratingKeys).catch(() => ({})),
   ]);
   const now = Date.now();
   const preview: Board = {
@@ -54,7 +101,15 @@ export default async function Page() {
   };
   return (
     <Showcase
+      ratings={ratings}
+      hiddenRatings={[...hiddenRatings]}
+      bannerStyles={bannerStyles}
       setupPending={!snapshot}
+      streamUpdates={process.env.CLOUDFLARE_WORKER !== "1"}
+      showLocalPreview={showLocalPreview}
+      initialQuery={q}
+      initialCategory={category}
+      initialSort={sort === "newest" ? "Newest" : "Top bids"}
       catalog={items.map(
         ({
           slug,
