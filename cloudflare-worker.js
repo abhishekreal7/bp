@@ -76,12 +76,53 @@ function isCacheable(response) {
   );
 }
 
+const INVALIDATE_ROUTES = {
+  "/api/track": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+  "/api/reviews": ["/", "/api/showcase"],
+  "/api/bids": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+  "/api/dodo": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+  "/api/free-badge": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+  "/api/showcase/view": ["/", "/api/showcase"],
+  "/api/studio": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+  "/manage": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+};
+
+function isMutatingMethod(method) {
+  return (
+    method === "POST" ||
+    method === "PUT" ||
+    method === "PATCH" ||
+    method === "DELETE"
+  );
+}
+
+async function purgeRoutes(origin, paths) {
+  try {
+    const cache = caches.default;
+    await Promise.all(
+      paths.map((path) =>
+        cache
+          .delete(new Request(origin + path, { method: "GET" }))
+          .catch(() => false),
+      ),
+    );
+  } catch {
+    // Ignore cache purge failures.
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const rule = cachePolicy(request, url);
     if (!rule) {
-      return worker.fetch(request, env, ctx);
+      const res = await worker.fetch(request, env, ctx);
+      const toPurge = INVALIDATE_ROUTES[url.pathname];
+      if (toPurge && isMutatingMethod(request.method) && res.status < 400) {
+        // Wait for purge so an immediate browser refresh sees fresh data.
+        await purgeRoutes(url.origin, toPurge);
+      }
+      return res;
     }
 
     let cache;
