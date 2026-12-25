@@ -1,8 +1,7 @@
 import Showcase from "@/components/showcase";
 import {
-  bannerStylesFor,
+  productSettingsFor,
   ratingsFor,
-  ratingsHiddenFor,
 } from "@/lib/product-reviews";
 import { featuredSites, directorySpotlights } from "@/lib/featured";
 import { samples } from "@/lib/showcase-samples";
@@ -47,7 +46,7 @@ export default async function Page({
     /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(
       (await headers()).get("host") ?? "",
     );
-  const [snapshot, items] = await Promise.all([
+  const [snapshot, items, updates, digests] = await Promise.all([
     board({ limit: BOARD_PAGE_SIZE, offset, q, category, sort }).catch(
       (error: unknown) => {
         if (error instanceof Problem && error.status === 503) return null;
@@ -55,6 +54,8 @@ export default async function Page({
       },
     ),
     pageNumber === 1 ? directory(undefined, BOARD_PAGE_SIZE) : Promise.resolve([]),
+    founderUpdates().catch(() => []),
+    archivedDigests().catch(() => []),
   ]);
   const ratingKeys = [
     ...(snapshot?.leaders ?? []).map(p => p.slug),
@@ -62,15 +63,15 @@ export default async function Page({
     ...[...featuredSites, ...directorySpotlights].map(s => s.domain),
     ...(showLocalPreview ? samples.map(([name]) => name.toLowerCase() + ".example") : []),
   ];
-  const [ratings, hiddenRatings, bannerStyles, updates, digests] = await Promise.all([
+  const [ratings, { hiddenRatings, bannerStyles }] = await Promise.all([
     ratingsFor(ratingKeys).catch(() => {
       console.error("Could not load leaderboard ratings");
       return {};
     }),
-    ratingsHiddenFor(ratingKeys).catch(() => new Set<string>()),
-    bannerStylesFor(ratingKeys).catch(() => ({})),
-    founderUpdates().catch(() => []),
-    archivedDigests().catch(() => []),
+    productSettingsFor(ratingKeys).catch(() => ({
+      hiddenRatings: new Set<string>(),
+      bannerStyles: {} as Record<string, string>,
+    })),
   ]);
   const latestUpdates: SidebarUpdate[] = [
     ...digests.slice(0, 2).map((issue) => ({

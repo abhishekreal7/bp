@@ -72,6 +72,24 @@ export async function bannerStylesFor(
   return Object.fromEntries(rows.map((r) => [r.product, r.banner_style]));
 }
 
+export async function productSettingsFor(
+  products: string[],
+): Promise<{ hiddenRatings: Set<string>; bannerStyles: Record<string, string> }> {
+  if (!products.length) return { hiddenRatings: new Set(), bannerStyles: {} };
+  const rows = await db<
+    { product: string; hide_ratings: boolean; banner_style: string | null }[]
+  >`
+    select product, hide_ratings, banner_style from product_settings
+    where product in ${db(products)} and (hide_ratings = true or banner_style is not null)`;
+  const hiddenRatings = new Set<string>();
+  const bannerStyles: Record<string, string> = {};
+  for (const r of rows) {
+    if (r.hide_ratings) hiddenRatings.add(r.product);
+    if (r.banner_style) bannerStyles[r.product] = r.banner_style;
+  }
+  return { hiddenRatings, bannerStyles };
+}
+
 export async function bannerStyleFor(product: string): Promise<string | null> {
   const [row] = await db<{ banner_style: string | null }[]>`
     select banner_style from product_settings where product = ${product}`;

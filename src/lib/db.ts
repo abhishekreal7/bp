@@ -19,7 +19,7 @@ function sqlClient() {
   let client = workerClients.get(ctx);
   if (!client) {
     client = postgres(url, {
-      max: 2, max_lifetime: null, prepare: false, onnotice: () => {},
+      max: 4, max_lifetime: null, prepare: false, onnotice: () => {},
     });
     workerClients.set(ctx, client);
   }
