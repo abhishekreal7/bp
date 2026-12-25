@@ -15,10 +15,14 @@ function sqlClient() {
   }
 
   // Workers sockets belong to the request that opened them.
-  const { ctx } = getCloudflareContext();
+  const { ctx, env } = getCloudflareContext();
+  const hyperdriveUrl = (
+    env as { HYPERDRIVE?: { connectionString?: string } } | undefined
+  )?.HYPERDRIVE?.connectionString;
+  const workerUrl = hyperdriveUrl || url;
   let client = workerClients.get(ctx);
   if (!client) {
-    client = postgres(url, {
+    client = postgres(workerUrl, {
       max: 4, max_lifetime: null, prepare: false, onnotice: () => {},
     });
     workerClients.set(ctx, client);
