@@ -4,8 +4,6 @@ const config: NextConfig = {
   serverExternalPackages: ["postgres", "@sentry/node", "inngest"],
   experimental: {
     cpus: 4,
-    // Keep the first render styled when the HTML arrives but stylesheet requests fail.
-    inlineCss: process.env.OPEN_NEXT_BUILD === "1",
   },
   webpack(config) {
     if (process.env.OPEN_NEXT_BUILD === "1") {
