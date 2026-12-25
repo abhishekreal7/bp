@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db, local, type Tx } from "./db";
 import { z } from "zod";
 import { BANNER_STYLE_IDS } from "./banner-styles";
+import { parseTechStack } from "./tech-stack";
 
 const token = () => randomBytes(32).toString("base64url");
 const hash = (value: string) =>
@@ -49,6 +50,7 @@ export async function managedListing(session: string) {
       f.title as update_title,f.body as update_body,
       coalesce(ps.hide_ratings, false) as hide_ratings,
       coalesce(ps.banner_style, 'default') as banner_style,
+      coalesce(ps.tech_stack, '') as tech_stack,
       exists(select 1 from early_backers e where e.org_id=s.org_id and e.product_slug=b.product_slug) as early_backer
     from bids b join payments p on p.bid_id=b.id and p.state='succeeded'
     join auctions a on a.id=b.auction_id join slots s on s.id=a.slot_id
@@ -68,6 +70,7 @@ export const listingEdits = z.object({
   description: z.string().trim().max(1600),
   hideRatings: z.boolean().optional(),
   bannerStyle: z.enum(BANNER_STYLE_IDS).optional(),
+  techStack: z.string().max(320).optional(),
 });
 
 export const founderUpdate = z.object({
@@ -162,17 +165,25 @@ export async function updateManagedListing(
         and exists(select 1 from payments p where p.bid_id=b.id and p.state='succeeded')
       returning b.id, b.product_slug`;
     if (!row) return false;
-    if (edits.hideRatings !== undefined || edits.bannerStyle !== undefined) {
+    if (
+      edits.hideRatings !== undefined ||
+      edits.bannerStyle !== undefined ||
+      edits.techStack !== undefined
+    ) {
       const hideVal = edits.hideRatings ?? false;
       const bannerVal =
         edits.bannerStyle && edits.bannerStyle !== "default"
           ? edits.bannerStyle
           : null;
-      await t`insert into product_settings (product, hide_ratings, banner_style, updated_at)
-        values (${row.product_slug}, ${hideVal}, ${bannerVal}, now())
+      const parsedStack =
+        edits.techStack !== undefined ? parseTechStack(edits.techStack) : [];
+      const stackVal = parsedStack.length ? parsedStack.join(", ") : null;
+      await t`insert into product_settings (product, hide_ratings, banner_style, tech_stack, updated_at)
+        values (${row.product_slug}, ${hideVal}, ${bannerVal}, ${stackVal}, now())
         on conflict (product) do update
         set hide_ratings = case when ${edits.hideRatings !== undefined} then excluded.hide_ratings else product_settings.hide_ratings end,
             banner_style = case when ${edits.bannerStyle !== undefined} then excluded.banner_style else product_settings.banner_style end,
+            tech_stack = case when ${edits.techStack !== undefined} then excluded.tech_stack else product_settings.tech_stack end,
             updated_at = now()`;
     }
     return true;

@@ -23,6 +23,7 @@ import {
   Code2,
   Megaphone,
   Newspaper,
+  Mail,
   Puzzle,
   Sparkles,
 } from "lucide-react";
@@ -441,6 +442,7 @@ function AnnouncementArt({
 
 const SEEN_LISTINGS_KEY = "bidapestSeenListings";
 const MAX_INTRO_LISTINGS = 4;
+const FRESH_WINDOW_MS = 7 * 86400_000;
 const INTRO_DELAY_MS = 700;
 const INTRO_SLIDE_MS = 2200;
 
@@ -454,6 +456,17 @@ type AnnouncementItem = {
   cents: number;
   label: string;
   spotlight: boolean;
+  rank?: number;
+  at?: string;
+};
+
+export type SidebarUpdate = {
+  id: string;
+  kind: "bid" | "newsletter" | "digest" | "editorial";
+  title: string;
+  sub: string;
+  href: string;
+  at?: string;
 };
 
 function readSeenListings(): Set<string> {
@@ -492,6 +505,7 @@ export default function Showcase({
   ratings = {},
   hiddenRatings = [],
   bannerStyles = {},
+  latestUpdates = [],
   catalog = [],
 }: {
   initial: Board;
@@ -505,6 +519,7 @@ export default function Showcase({
   ratings?: Record<string, Rating>;
   hiddenRatings?: string[];
   bannerStyles?: Record<string, string>;
+  latestUpdates?: SidebarUpdate[];
   catalog?: Array<
     Pick<Product, "slug" | "name" | "tagline" | "logo" | "url" | "cents"> & {
       category: string;
@@ -539,6 +554,7 @@ export default function Showcase({
   const [claimError, setClaimError] = useState("");
   const [bannerFace, setBannerFace] = useState<"bid" | "activity">("bid");
   const [rotorPaused, setRotorPaused] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
   const [tourQueue, setTourQueue] = useState<AnnouncementItem[]>([]);
   const [tourIndex, setTourIndex] = useState(0);
   const [loopIndex, setLoopIndex] = useState(0);
@@ -546,9 +562,24 @@ export default function Showcase({
   const rotorFocusRef = useRef(false);
   const seenIdsRef = useRef<Set<string> | null>(null);
   const queuedIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const onVisibility = () => {
+      const hidden = document.hidden;
+      setTabHidden(hidden);
+      if (hidden) {
+        rotorHoverRef.current = false;
+        setRotorPaused(rotorFocusRef.current);
+      }
+    };
+    setTabHidden(document.hidden);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
   const markSeen = (ids: string[]) => {
     if (!ids.length) return;
-    if (!seenIdsRef.current) seenIdsRef.current = new Set();
+    if (seenIdsRef.current === null) {
+      seenIdsRef.current = showExamples ? new Set() : readSeenListings();
+    }
     for (const id of ids) seenIdsRef.current.add(id);
     if (!showExamples) saveSeenListings(seenIdsRef.current);
   };
@@ -862,17 +893,27 @@ export default function Showcase({
         left.key.localeCompare(right.key),
     )
     .map((item, index) => ({ ...item, rank: currentOffset + index + 1 }));
+  const browsing = !!(query.trim() || category || mode !== "Top bids");
+  const showReliableRank = isFirstPage && !browsing;
   const top = ranked[0];
+  const rankByKey = new Map<string, number>();
+  if (showReliableRank) {
+    for (const r of ranked) {
+      rankByKey.set(r.key, r.rank);
+      if (r.domain) rankByKey.set(r.domain, r.rank);
+    }
+  }
   const announcementPool: AnnouncementItem[] = [];
   const seenPoolIds = new Set<string>();
   const pushAnnouncement = (item: AnnouncementItem) => {
-    if (seenPoolIds.has(item.id)) return;
+    if (seenPoolIds.has(item.id) || announcementPool.length >= 5) return;
     seenPoolIds.add(item.id);
     announcementPool.push(item);
   };
   if (events.length > 0) {
     for (const ev of events) {
       const evProduct = products.find((p) => p.slug === ev.slug) ?? meta.get(ev.slug);
+      const evDomain = productDomain(evProduct?.url ?? null);
       pushAnnouncement({
         id: ev.id,
         name: ev.name,
@@ -883,6 +924,8 @@ export default function Showcase({
         cents: ev.cents,
         label: ev.spotlight ? "Spotlight" : "New bid",
         spotlight: Boolean(ev.spotlight),
+        rank: rankByKey.get(ev.slug) ?? (evDomain ? rankByKey.get(evDomain) : undefined),
+        at: ev.at,
       });
     }
   } else if (!demo) {
@@ -897,10 +940,21 @@ export default function Showcase({
         cents: site.placementCents,
         label: site.placementCents > 0 ? "Spotlight" : "Featured",
         spotlight: true,
+        rank: rankByKey.get(site.domain),
+        at: site.listed,
       });
     }
   }
+  const announcementById = new Map(announcementPool.map((item) => [item.id, item]));
+  const isFreshItem = (item: AnnouncementItem) => {
+    if (!item.at) return true;
+    const ts = Date.parse(item.at);
+    return Number.isFinite(ts) && now - ts <= FRESH_WINDOW_MS;
+  };
   const announcementKey = announcementPool.map((item) => item.id).join("|");
+  const userDraftingBid = Boolean(
+    claimUrl.trim() || claimCategory || extraBid > 0,
+  );
   useEffect(() => {
     if (!announcementPool.length) return;
     const reduced =
@@ -915,22 +969,31 @@ export default function Showcase({
         !queuedIdsRef.current.has(item.id),
     );
     if (!unseen.length) return;
+    const fresh = unseen.filter(isFreshItem);
+    const stale = unseen.filter((item) => !isFreshItem(item));
+    if (stale.length) markSeen(stale.map((item) => item.id));
+    if (!fresh.length) return;
     if (reduced) {
-      markSeen(unseen.map((item) => item.id));
+      markSeen(fresh.map((item) => item.id));
       return;
     }
-    const toShow = unseen.slice(0, MAX_INTRO_LISTINGS);
-    const overflow = unseen.slice(MAX_INTRO_LISTINGS);
+    const toShow = fresh.slice(0, MAX_INTRO_LISTINGS);
+    const overflow = fresh.slice(MAX_INTRO_LISTINGS);
     if (overflow.length) markSeen(overflow.map((item) => item.id));
     for (const item of toShow) queuedIdsRef.current.add(item.id);
     setTourQueue((current) => [...current, ...toShow]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [announcementKey, demo]);
   useEffect(() => {
-    if (!tourQueue.length || rotorPaused || checkout) return;
+    if (!tourQueue.length || rotorPaused || checkout || tabHidden) return;
     if (bannerFace === "bid") {
+      if (userDraftingBid) return;
       const timer = window.setTimeout(() => {
-        if (!rotorHoverRef.current && !rotorFocusRef.current) {
+        if (
+          !rotorHoverRef.current &&
+          !rotorFocusRef.current &&
+          !document.querySelector("dialog[open]")
+        ) {
           flipToAnnouncement();
         }
       }, INTRO_DELAY_MS);
@@ -949,14 +1012,15 @@ export default function Showcase({
     }, INTRO_SLIDE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourQueue, tourIndex, bannerFace, rotorPaused, checkout]);
+  }, [tourQueue, tourIndex, bannerFace, rotorPaused, checkout, tabHidden, userDraftingBid]);
   useEffect(() => {
     if (
       tourQueue.length > 0 ||
       bannerFace !== "activity" ||
       announcementPool.length < 2 ||
       rotorPaused ||
-      checkout
+      checkout ||
+      tabHidden
     ) {
       return;
     }
@@ -969,7 +1033,7 @@ export default function Showcase({
     }, INTRO_SLIDE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tourQueue.length, bannerFace, announcementKey, rotorPaused, checkout, loopIndex]);
+  }, [tourQueue.length, bannerFace, announcementKey, rotorPaused, checkout, tabHidden, loopIndex]);
   const fallbackFeatured: AnnouncementItem = top && "p" in top
     ? {
       id: String(top.p.id),
@@ -979,8 +1043,10 @@ export default function Showcase({
       logo: top.p.logo,
       tagline: top.p.tagline ?? undefined,
       cents: top.p.cents,
-      label: "Rank #" + top.rank,
+      label: showReliableRank ? "Rank #" + top.rank : "Featured",
       spotlight: true,
+      rank: showReliableRank ? top.rank : undefined,
+      at: top.listed,
     }
     : {
       id: "site:" + (top?.site ?? featuredSites[0]).domain,
@@ -990,8 +1056,10 @@ export default function Showcase({
       logo: (top?.site ?? featuredSites[0]).logo ?? null,
       tagline: (top?.site ?? featuredSites[0]).tagline,
       cents: top?.cents ?? featuredSites[0].placementCents,
-      label: top ? "Rank #" + top.rank : "Featured",
+      label: showReliableRank && top ? "Rank #" + top.rank : "Featured",
       spotlight: true,
+      rank: showReliableRank ? top?.rank : undefined,
+      at: (top?.site ?? featuredSites[0]).listed,
     };
   const activeTourCount = tourQueue.length;
   const activeStepCount =
@@ -1002,12 +1070,18 @@ export default function Showcase({
       : announcementPool.length > 0
         ? loopIndex % announcementPool.length
         : 0;
-  const featured =
-    activeTourCount > 0
-      ? tourQueue[activeStepIndex]
-      : (announcementPool[activeStepIndex] ?? fallbackFeatured);
+  const queuedFeatured =
+    activeTourCount > 0 ? tourQueue[activeStepIndex] : undefined;
+  const featured = queuedFeatured
+    ? (announcementById.get(queuedFeatured.id) ?? queuedFeatured)
+    : (announcementPool[activeStepIndex] ?? fallbackFeatured);
+  const featuredIsFresh = isFreshItem(featured);
+  const cornerBadge = featuredIsFresh
+    ? "NEW"
+    : featured.rank === 1
+      ? "TOP"
+      : "LIVE";
   const featuredDomain = productDomain(featured.url);
-  const browsing = !!(query.trim() || category || mode !== "Top bids");
   const listings = [
     ...ranked,
     ...(isFirstPage
@@ -1118,7 +1192,9 @@ export default function Showcase({
             setRotorPaused(true);
           }}
           onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            const next = event.relatedTarget as Node | null;
+            if (document.querySelector("dialog[open]")) return;
+            if (!event.currentTarget.contains(next)) {
               rotorFocusRef.current = false;
               setRotorPaused(rotorHoverRef.current);
             }
@@ -1242,14 +1318,17 @@ export default function Showcase({
               aria-hidden={bannerFace !== "activity" ? true : undefined}
               inert={bannerFace !== "activity"}
             >
-              <span className="lbAnnounceLabel" aria-label="New listing">
+              <span
+                className="lbAnnounceLabel"
+                aria-label={featuredIsFresh ? "New listing" : featured.rank === 1 ? "Top listing" : "Live listing"}
+              >
                 <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path
                     d="M8 1.25c.35 3.1 2.15 4.9 5.25 5.25l1.5.17v.66l-1.5.17C10.15 7.85 8.35 9.65 8 12.75L7.83 14.5h-.66L7 12.75C6.65 9.65 4.85 7.85 1.75 7.5L.25 7.33v-.66l1.5-.17C4.85 6.15 6.65 4.35 7 1.25L7.17-.5h.66L8 1.25Z"
                     fill="#fbbf24"
                   />
                 </svg>
-                NEW
+                {cornerBadge}
               </span>
               <div
                 className="lbAnnounceText lbAnnounceSwap"
@@ -1265,8 +1344,18 @@ export default function Showcase({
               >
                 <div className="lbAnnounceHeading">
                   <strong className="lbAnnounceTitle">{featured.name}</strong>
+                  {featured.rank !== undefined && (
+                    <span
+                      className="lbAnnounceRank"
+                      data-rank={featured.rank <= 3 ? featured.rank : undefined}
+                      aria-label={`Ranked number ${featured.rank}`}
+                    >
+                      {featured.rank === 1 && <Crown aria-hidden="true" />}
+                      #{featured.rank}
+                    </span>
+                  )}
                   <span className="lbAnnounceMeta">
-                    {featured.spotlight ? <Crown aria-hidden="true" /> : <Gavel aria-hidden="true" />}
+                    {featured.rank === undefined && (featured.spotlight ? <Crown aria-hidden="true" /> : <Gavel aria-hidden="true" />)}
                     {featured.label}
                     <span>{money(featured.cents)}</span>
                     {activeStepCount > 1 && (
@@ -1297,6 +1386,11 @@ export default function Showcase({
                         <Globe aria-hidden="true" />
                         <span>{featuredDomain}</span>
                       </span>
+                    )}
+                    {featured.at && Number.isFinite(Date.parse(featured.at)) && (
+                      <time className="lbAnnounceAge" dateTime={featured.at}>
+                        · {listedAgo(featured.at, now)}
+                      </time>
                     )}
                   </div>
                 )}
@@ -1719,6 +1813,56 @@ export default function Showcase({
                   : "Each product keeps its best bid. Outbid products stay in the directory and keep their profile links."}
               </p>
             </section>
+            {!demo && (() => {
+              const liveBidUpdates: SidebarUpdate[] = events.slice(0, 2).map((ev) => ({
+                id: "ev:" + ev.id,
+                kind: "bid" as const,
+                title: ev.name + (ev.spotlight ? " took the spotlight" : " bid " + money(ev.cents)),
+                sub: ev.spotlight ? "Spotlight · " + money(ev.cents) : "New bid",
+                href: ev.slug ? "/p/" + ev.slug : "/",
+                at: ev.at,
+              }));
+              const feed = [...liveBidUpdates, ...latestUpdates].slice(0, 4);
+              if (!feed.length) return null;
+              return (
+                <section className="lbUpdates" aria-label="Latest updates">
+                  <div className="lbUpdatesHead">
+                    <h3>Latest updates</h3>
+                    <a href="/founders">
+                      All <ArrowRight aria-hidden="true" />
+                    </a>
+                  </div>
+                  <ul>
+                    {feed.map((item) => {
+                      const Icon =
+                        item.kind === "bid"
+                          ? Crown
+                          : item.kind === "digest"
+                            ? Mail
+                            : Newspaper;
+                      return (
+                        <li key={item.id}>
+                          <a href={item.href}>
+                            <span className="lbUpdateIcon" data-kind={item.kind} aria-hidden="true">
+                              <Icon size={13} />
+                            </span>
+                            <span className="lbUpdateBody">
+                              <span className="lbUpdateTitle">{item.title}</span>
+                              <span className="lbUpdateMeta">
+                                {item.sub}
+                                {item.at && Number.isFinite(Date.parse(item.at)) && (
+                                  <> · <time dateTime={item.at}>{listedAgo(item.at, now)}</time></>
+                                )}
+                              </span>
+                            </span>
+                          </a>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })()}
           </div>
         </div>
         <footer>
@@ -1732,6 +1876,7 @@ export default function Showcase({
                   ? "Test mode"
                   : "SaaS leaderboard"}
           </span>
+          <a href="/pricing">Pricing</a>
           <a href="/badges">Website badges</a>
           <a href="/terms">Terms</a>
           <a href="/privacy">Privacy</a>

@@ -32,6 +32,7 @@ export function Archive({
         {children}
         <footer>
           <a href="/directory">Bidapest · Product directory</a>
+          <a href="/pricing">Pricing</a>
           <a href="/terms">Terms</a>
           <a href="/privacy">Privacy</a>
           <a href="/refunds">Refunds</a>

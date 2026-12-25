@@ -1,10 +1,11 @@
 export const BANNER_STYLE_IDS = [
   "default",
-  "mist",
+  "peach",
   "sky",
-  "sand",
-  "sage",
   "lavender",
+  "sage",
+  "sand",
+  "mist",
   "dots",
   "grid",
   "linen",
@@ -28,34 +29,40 @@ export const BANNER_STYLES: readonly BannerStyleOption[] = [
     border: "#e2e8f0",
   },
   {
-    id: "mist",
-    label: "Slate mist",
-    swatch: "linear-gradient(120deg, #f8fafc 0%, #eef2f7 100%)",
-    border: "#d8e0eb",
+    id: "peach",
+    label: "Warm peach",
+    swatch: "linear-gradient(100deg, #ffffff 0%, #ffffff 28%, #ffebd2 68%, #ffd4a8 100%)",
+    border: "#f2d3b1",
   },
   {
     id: "sky",
     label: "Ice blue",
-    swatch: "linear-gradient(120deg, #f4f9ff 0%, #e7f0ff 100%)",
-    border: "#cbdcf7",
-  },
-  {
-    id: "sand",
-    label: "Warm sand",
-    swatch: "linear-gradient(120deg, #fdfbf6 0%, #f5eee0 100%)",
-    border: "#e4d8c0",
-  },
-  {
-    id: "sage",
-    label: "Soft sage",
-    swatch: "linear-gradient(120deg, #f4faf7 0%, #e6f3ec 100%)",
-    border: "#cae0d4",
+    swatch: "linear-gradient(100deg, #ffffff 0%, #ffffff 28%, #e6f0ff 68%, #cde0ff 100%)",
+    border: "#c4d8f5",
   },
   {
     id: "lavender",
     label: "Soft lavender",
-    swatch: "linear-gradient(120deg, #f9f7ff 0%, #f0ebfe 100%)",
-    border: "#dcd2f6",
+    swatch: "linear-gradient(100deg, #ffffff 0%, #ffffff 28%, #efe9ff 68%, #ddd0ff 100%)",
+    border: "#d5c7f5",
+  },
+  {
+    id: "sage",
+    label: "Soft sage",
+    swatch: "linear-gradient(100deg, #ffffff 0%, #ffffff 28%, #e4f6ec 68%, #c7ead6 100%)",
+    border: "#bfdfc9",
+  },
+  {
+    id: "sand",
+    label: "Warm sand",
+    swatch: "linear-gradient(100deg, #ffffff 0%, #ffffff 28%, #f6efe0 68%, #e9dabf 100%)",
+    border: "#e0d2b6",
+  },
+  {
+    id: "mist",
+    label: "Slate mist",
+    swatch: "linear-gradient(100deg, #ffffff 0%, #ffffff 28%, #edf2f8 68%, #dae3ef 100%)",
+    border: "#d1dce9",
   },
   {
     id: "dots",
@@ -81,14 +88,15 @@ export const BANNER_STYLES: readonly BannerStyleOption[] = [
 ];
 
 export const SAMPLE_BANNER_POOL: readonly BannerStyleId[] = [
-  "mist",
+  "peach",
   "sky",
-  "sand",
+  "lavender",
   "sage",
   "dots",
-  "lavender",
+  "sand",
   "grid",
   "linen",
+  "mist",
 ];
 
 export function isValidBannerStyle(value: unknown): value is BannerStyleId {
@@ -101,5 +109,5 @@ export function isValidBannerStyle(value: unknown): value is BannerStyleId {
 export function randomBannerStyle(current?: string): BannerStyleId {
   const candidates = SAMPLE_BANNER_POOL.filter((id) => id !== current);
   const pick = Math.floor(Math.random() * candidates.length);
-  return candidates[pick] ?? "mist";
+  return candidates[pick] ?? "peach";
 }

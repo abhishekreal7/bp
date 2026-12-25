@@ -13,6 +13,7 @@ import { badgeSnippet } from "@/lib/badge";
 import { absolute } from "@/lib/archive";
 import { Logo, CopyText } from "@/components/ui";
 import { BannerPicker } from "@/components/banner-picker";
+import { TechStackPicker } from "@/components/tech-stack-picker";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -44,6 +45,7 @@ async function save(data: FormData) {
     description: data.get("description"),
     hideRatings: data.get("hideRatings") === "on",
     bannerStyle: data.get("bannerStyle") || "default",
+    techStack: String(data.get("techStack") || ""),
   });
   if (!edits.success) redirect("/manage?status=invalid");
   if (!(await updateManagedListing(session, edits.data)))
@@ -138,6 +140,7 @@ export default async function Manage({
                 Hide ratings &amp; reviews on my product page and listings
               </label>
               <BannerPicker initial={listing.banner_style} />
+              <TechStackPicker initial={listing.tech_stack} />
               {status === "saved" && <p role="status">Changes saved.</p>}
               {status === "invalid" && (
                 <p role="alert">

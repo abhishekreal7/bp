@@ -8,7 +8,10 @@ import { featuredSites, directorySpotlights } from "@/lib/featured";
 import { samples } from "@/lib/showcase-samples";
 import { headers } from "next/headers";
 import { BOARD_PAGE_SIZE, board, featuredClickCounts, type Board } from "@/lib/showcase";
-import { absolute, directory } from "@/lib/archive";
+import { absolute, directory, founderUpdates } from "@/lib/archive";
+import { archivedDigests } from "@/lib/newsletter";
+import { editorialPosts } from "@/lib/editorial";
+import type { SidebarUpdate } from "@/components/showcase";
 import { Problem } from "@/lib/db";
 import { listingMinimumCents, rankIncrement } from "@/lib/shared";
 import "./showcase.css";
@@ -59,14 +62,48 @@ export default async function Page({
     ...[...featuredSites, ...directorySpotlights].map(s => s.domain),
     ...(showLocalPreview ? samples.map(([name]) => name.toLowerCase() + ".example") : []),
   ];
-  const [ratings, hiddenRatings, bannerStyles] = await Promise.all([
+  const [ratings, hiddenRatings, bannerStyles, updates, digests] = await Promise.all([
     ratingsFor(ratingKeys).catch(() => {
       console.error("Could not load leaderboard ratings");
       return {};
     }),
     ratingsHiddenFor(ratingKeys).catch(() => new Set<string>()),
     bannerStylesFor(ratingKeys).catch(() => ({})),
+    founderUpdates().catch(() => []),
+    archivedDigests().catch(() => []),
   ]);
+  const latestUpdates: SidebarUpdate[] = [
+    ...digests.slice(0, 2).map((issue) => ({
+      id: "digest:" + issue.monday.toISOString(),
+      kind: "digest" as const,
+      title: issue.subject,
+      sub: "Weekly digest",
+      href: "/digest",
+      at: issue.monday.toISOString(),
+    })),
+    ...updates.slice(0, 4).map((u) => ({
+      id: "founder:" + u.slug,
+      kind: "newsletter" as const,
+      title: u.title,
+      sub: u.name,
+      href: "/founders#update-" + encodeURIComponent(u.slug),
+      at: u.updated_at.toISOString(),
+    })),
+  ]
+    .sort((left, right) => Date.parse(right.at ?? "") - Date.parse(left.at ?? ""))
+    .slice(0, 4);
+  if (latestUpdates.length < 4) {
+    for (const post of editorialPosts) {
+      if (latestUpdates.length >= 4) break;
+      latestUpdates.push({
+        id: "editorial:" + post.slug,
+        kind: "editorial",
+        title: post.title,
+        sub: "Founder Newsletter",
+        href: "/founders/" + post.slug,
+      });
+    }
+  }
   const now = Date.now();
   const preview: Board = {
     now,
@@ -104,6 +141,7 @@ export default async function Page({
       ratings={ratings}
       hiddenRatings={[...hiddenRatings]}
       bannerStyles={bannerStyles}
+      latestUpdates={latestUpdates}
       setupPending={!snapshot}
       streamUpdates={process.env.CLOUDFLARE_WORKER !== "1"}
       showLocalPreview={showLocalPreview}

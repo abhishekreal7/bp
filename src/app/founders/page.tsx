@@ -1,8 +1,9 @@
 import { ArrowRight, Newspaper } from "lucide-react";
 import { Archive } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
+import { EditorialCover } from "@/components/editorial-cover";
 import { founderUpdates } from "@/lib/archive";
-import { editorialPosts as founderEditorialPosts } from "@/lib/editorial";
+import { editorialPosts } from "@/lib/editorial";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -10,10 +11,19 @@ export const metadata = {
   description: "Read founder updates and practical launch notes from Bidapest.",
 };
 
-const editorialPosts = founderEditorialPosts;
+function formatDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export default async function FoundersPage() {
   const updates = await founderUpdates();
+  const [featured, ...rest] = editorialPosts;
+
   return (
     <Archive page="founders">
       <div className="lbIntro">
@@ -25,6 +35,7 @@ export default async function FoundersPage() {
           Publish an update <ArrowRight aria-hidden="true" />
         </a>
       </div>
+
       <div className="lbPublicationFeed">
         {updates.length > 0 && (
           <section aria-label="Founder updates" className="lbPublicationFeed">
@@ -52,26 +63,66 @@ export default async function FoundersPage() {
             ))}
           </section>
         )}
-        <section aria-label="From Bidapest" className="lbPublicationFeed">
-          {editorialPosts.map((post) => (
+
+        <section aria-label="From Bidapest" className="editorialGrid">
+          {featured && (
             <article
-              className="lbPublicationCard"
-              key={post.slug}
-              id={post.slug}
+              className="editorialCard editorialCardFeatured"
+              key={featured.slug}
+              id={featured.slug}
             >
-              <div className="lbFounderByline">
-                <Newspaper size={16} aria-hidden="true" />
-                <span>Bidapest editorial</span>
+              <a
+                className="editorialCoverLink"
+                href={"/founders/" + featured.slug}
+                aria-label={featured.title}
+              >
+                <EditorialCover post={featured} large />
+              </a>
+              <div className="editorialCardBody">
+                <a
+                  className="editorialTitleLink"
+                  href={"/founders/" + featured.slug}
+                >
+                  <h2>{featured.title}</h2>
+                </a>
+                <p className="editorialExcerpt">{featured.body}</p>
+                <div className="editorialMeta">
+                  <span className="editorialAuthor">
+                    <Newspaper size={14} aria-hidden="true" />
+                    Bidapest editorial
+                  </span>
+                  <time dateTime={featured.date}>
+                    {formatDate(featured.date)}
+                  </time>
+                </div>
               </div>
-              <h2>{post.title}</h2>
-              <p className="lbFounderText">{post.body}</p>
-              <div className="lbEditorialLinks">
-                <a href={"/founders/" + post.slug}>Read more <ArrowRight size={15} aria-hidden="true" /></a>
-                {post.link && (
-                  <a href={post.link.href} rel={post.link.rel}>
-                    {post.link.label}
-                  </a>
-                )}
+            </article>
+          )}
+
+          {rest.map((post) => (
+            <article className="editorialCard" key={post.slug} id={post.slug}>
+              <a
+                className="editorialCoverLink"
+                href={"/founders/" + post.slug}
+                aria-label={post.title}
+              >
+                <EditorialCover post={post} />
+              </a>
+              <div className="editorialCardBody">
+                <a
+                  className="editorialTitleLink"
+                  href={"/founders/" + post.slug}
+                >
+                  <h2>{post.title}</h2>
+                </a>
+                <p className="editorialExcerpt">{post.body}</p>
+                <div className="editorialMeta">
+                  <span className="editorialAuthor">
+                    <Newspaper size={14} aria-hidden="true" />
+                    Bidapest editorial
+                  </span>
+                  <time dateTime={post.date}>{formatDate(post.date)}</time>
+                </div>
               </div>
             </article>
           ))}

@@ -8,13 +8,26 @@ import {
   Clock3,
   Crown,
   Gavel,
+  Globe,
+  Layers,
   MousePointerClick,
   Trophy,
 } from "lucide-react";
 import { Archive, ProductGrid } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
 import { ProductReviews } from "@/components/product-reviews";
-import { bannerStyleFor, standaloneProduct } from "@/lib/product-reviews";
+import {
+  productPageSettings,
+  standaloneProduct,
+} from "@/lib/product-reviews";
+import { SAMPLE_BANNER_POOL } from "@/lib/banner-styles";
+import {
+  parseTechStack,
+  sampleTechStack,
+} from "@/lib/tech-stack";
+import { TechIcon } from "@/components/tech-icon";
+import { directorySpotlights, featuredSites } from "@/lib/featured";
+import { featuredClickCounts } from "@/lib/showcase";
 import { EarlyBackerBadge } from "@/components/early-backer";
 import { CopyText } from "@/components/ui";
 import { Visit } from "@/components/archive-visit";
@@ -66,27 +79,227 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+function TechStackSection({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return (
+    <section className="techStackCard" aria-label="Tech stack">
+      <div className="techStackHead">
+        <h2>
+          <Layers size={15} aria-hidden="true" />
+          Built with
+        </h2>
+        <span>
+          {items.length} {items.length === 1 ? "tool" : "tools"}
+        </span>
+      </div>
+      <ul className="techStackList">
+        {items.map((tech) => (
+          <li key={tech} className="techChip">
+            <TechIcon name={tech} />
+            <span>{tech}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function Page({ params }: Props) {
   const { slug } = await params;
   const site = await standaloneProduct(slug);
-  if (site) return (
-    <Archive name={site.name}>
-      <section className="lbChampion archiveHero">
-        <div className="lbTop">
-          {splitTags(site.category).map(tag => <span className="categoryBadge" key={tag}>{tag}</span>)}
-          {site.example && <span>Local example</span>}
-        </div>
-        <div className="lbIdentity">
-          <div className="lbMark" style={site.example ? { background: site.color, color: "white" } : undefined}>
-            {site.example ? <site.icon aria-hidden="true" /> : <Avatar product={site} />}
-          </div>
-          <div><h1>{site.name}</h1><p>{site.tagline}</p></div>
-          {site.url && <a className="lbPrimary" href={site.url} target="_blank" rel="noopener sponsored">Visit site <ArrowRight /></a>}
-        </div>
-      </section>
-      <ProductReviews slug={slug} />
-    </Archive>
-  );
+  if (site) {
+    const [clickMap, settings, related] = await Promise.all([
+      site.example ? Promise.resolve({}) : featuredClickCounts().catch(() => ({})),
+      site.example
+        ? Promise.resolve({ bannerStyle: null, techStack: null })
+        : productPageSettings(slug).catch(() => ({
+            bannerStyle: null,
+            techStack: null,
+          })),
+      directory(slug).catch(() => []),
+    ]);
+    const clicks = site.example
+      ? site.clicks
+      : (clickMap as Record<string, number>)[site.domain] ?? 0;
+    const banner = site.example
+      ? SAMPLE_BANNER_POOL[site.sampleIndex % SAMPLE_BANNER_POOL.length]
+      : settings.bannerStyle && settings.bannerStyle !== "default"
+        ? settings.bannerStyle
+        : undefined;
+    const stack = site.example
+      ? sampleTechStack(site.sampleIndex)
+      : parseTechStack(settings.techStack);
+    const listedLabel = site.listed
+      ? new Date(site.listed).toLocaleDateString("en-US", {
+          month: "short",
+          year: "numeric",
+          day: "numeric",
+          timeZone: "UTC",
+        })
+      : "Local example";
+    const siblingSpotlights = [...featuredSites, ...directorySpotlights].filter(
+      (item) => item.domain !== site.domain,
+    );
+    const snippet = badgeSnippet(
+      absolute("/p/" + site.domain),
+      false,
+      false,
+    );
+    return (
+      <Archive name={site.name}>
+        <article>
+          <section className="lbChampion archiveHero" data-banner={banner}>
+            <div className="lbTop">
+              <div className="lbSpotlightBadges">
+                {splitTags(site.category).map(tag => (
+                  <span className="categoryBadge" key={tag}>{tag}</span>
+                ))}
+              </div>
+              <span>{site.example ? "Local example" : "Listed " + listedLabel}</span>
+            </div>
+            <div className="lbIdentity">
+              <div
+                className="lbMark"
+                style={site.example ? { background: site.color, color: "white" } : undefined}
+              >
+                {site.example ? <site.icon aria-hidden="true" /> : <Avatar product={site} />}
+              </div>
+              <div>
+                <h1>{site.name}</h1>
+                <p>{site.tagline}</p>
+              </div>
+              <div className="rankActions">
+                {site.url && (
+                  <a
+                    className="lbPrimary"
+                    href={site.url}
+                    target="_blank"
+                    rel="noopener sponsored"
+                  >
+                    Visit site <ArrowRight />
+                  </a>
+                )}
+                {!site.example && (
+                  <a
+                    className="lbSecondary"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    href={shareIntent(
+                      absolute("/p/" + site.domain),
+                      clicks,
+                      false,
+                      false,
+                    )}
+                  >
+                    Share on X
+                  </a>
+                )}
+              </div>
+            </div>
+            <dl className="archiveStats">
+              <div>
+                <dt>
+                  <Gavel />
+                  {site.example ? "Sample Bid" : "Placement"}
+                </dt>
+                <dd>
+                  {site.placementCents > 0
+                    ? (site.placementCents / 100).toLocaleString("en-US", {
+                        style: "currency",
+                        currency: "USD",
+                      })
+                    : "Featured"}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <MousePointerClick />
+                  Outbound Clicks
+                </dt>
+                <dd>{clicks.toLocaleString("en-US")}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Trophy />
+                  Status
+                </dt>
+                <dd>
+                  {site.example ? "Preview listing" : site.placementCents > 0 ? "Spotlight" : "Featured"}
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <Globe />
+                  Website
+                </dt>
+                <dd>{site.domain}</dd>
+              </div>
+            </dl>
+          </section>
+          <section className="aboutProduct">
+            <h2>About {site.name}</h2>
+            <p>
+              {site.example
+                ? site.description
+                : `${site.name} — ${site.tagline} Featured on Bidapest since ${listedLabel}. Visit ${site.domain} to explore the product.`}
+            </p>
+          </section>
+          <TechStackSection items={stack} />
+        </article>
+        <ProductReviews slug={slug} />
+        {!site.example && (
+          <section className="featureCode">
+            <div>
+              <h2>
+                <Crown size={17} /> Featured on Bidapest
+              </h2>
+              <p>Copy this badge to link back to your product page.</p>
+            </div>
+            <CopyText value={snippet} />
+          </section>
+        )}
+        {(related.length > 0 || siblingSpotlights.length > 0) && (
+          <section>
+            <div className="lbHeading">
+              <h2>More Featured Products</h2>
+              <a href="/directory" className="lbBlue">
+                View all <ArrowRight size={15} />
+              </a>
+            </div>
+            {related.length > 0 ? (
+              <ProductGrid items={related} />
+            ) : (
+              <div className="productGrid">
+                {siblingSpotlights.map((item) => (
+                  <a
+                    key={item.domain}
+                    className="archiveTile"
+                    href={"/p/" + item.domain}
+                  >
+                    <div className="lbTop">
+                      <div className="lbMark">
+                        <Avatar product={item} />
+                      </div>
+                      <ArrowRight size={17} />
+                    </div>
+                    <h3>{item.name}</h3>
+                    <p>{item.tagline}</p>
+                    <div className="lbSpotlightBadges">
+                      {splitTags(item.category).map((tag) => (
+                        <small className="categoryBadge" key={tag}>
+                          {tag}
+                        </small>
+                      ))}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </Archive>
+    );
+  }
   const p = await profile(slug);
   if (!p) notFound();
   const former = !p.current && p.spotlight && p.held > 0;
@@ -95,10 +308,15 @@ export default async function Page({ params }: Props) {
     former,
     p.early_backer,
   );
-  const [related, bannerStyle] = await Promise.all([
+  const [related, settings] = await Promise.all([
     directory(p.slug),
-    bannerStyleFor(p.slug).catch(() => null),
+    productPageSettings(p.slug).catch(() => ({
+      bannerStyle: null,
+      techStack: null,
+    })),
   ]);
+  const bannerStyle = settings.bannerStyle;
+  const stack = parseTechStack(settings.techStack);
   const schema = {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -228,6 +446,7 @@ export default async function Page({ params }: Props) {
                 " to learn more."}
           </p>
         </section>
+        <TechStackSection items={stack} />
       </article>
       <ProductReviews slug={p.slug} />
       <section className="featureCode">

@@ -4,7 +4,7 @@
   --ink: #141b2b;
   --blue: #315fe6;
   color: var(--ink);
-  background: #f7f8fb;
+  background: #fff;
   min-height: 100dvh;
   font-size: 15px;
   font-variant-numeric: tabular-nums;
@@ -651,8 +651,9 @@
 }
 
 .lbRanking ol li[data-rank]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
-  border-color: transparent;
-  box-shadow: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
   transform: none;
   background: white;
 
@@ -660,15 +661,8 @@
     background: #eff4fc;
   }
 
-  &:has(+ li[data-rank]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"])) {
-    border-bottom-left-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
   &+& {
-    margin-block-start: 0;
-    border-top-left-radius: 0;
-    border-top-right-radius: 0;
+    margin-block-start: 8px;
   }
 
   & .lbRank {
@@ -677,7 +671,7 @@
 
   & .lbListing {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 20px 0;
+    padding: 16px 0;
   }
 
   .lbRanking[data-top-bids] & .lbRank {
@@ -2729,7 +2723,8 @@
 }
 
 .lbAnnounceHeading {
-  gap: 18px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
 }
 
 .lb .lbAnnounceTitle {
@@ -2783,8 +2778,9 @@
 }
 
 .lbAnnounceActions {
+  flex-wrap: wrap;
   margin-top: 13px;
-  gap: clamp(10px, 1.3vw, 16px);
+  gap: 8px clamp(10px, 1.3vw, 16px);
 }
 
 .lbAnnounceDomain {
@@ -3584,24 +3580,49 @@
   position: relative;
 }
 
+.lbRanking ol > li:is([data-banner="peach"], [data-banner="mist"], [data-banner="sky"], [data-banner="sand"], [data-banner="sage"], [data-banner="lavender"]):not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
+  background: radial-gradient(
+    ellipse 56% 145% at right 55%,
+    var(--banner-glow-edge),
+    var(--banner-glow-middle) 40%,
+    var(--banner-glow-fade) 72%,
+    transparent 100%
+  ) #fff;
+}
+
+.lbRanking ol > li[data-banner="peach"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
+  --banner-glow-edge: #ffc38e;
+  --banner-glow-middle: #ffdcc0;
+  --banner-glow-fade: #fff1e5;
+  border-color: #f2d3b1;
+}
+
 .lbRanking ol > li[data-banner="mist"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
-  background: linear-gradient(108deg, #f8fafc 0%, #eef2f7 100%);
-  border-color: #d8e0eb;
+  --banner-glow-edge: #b5c8e2;
+  --banner-glow-middle: #d4e0ef;
+  --banner-glow-fade: #eff4fa;
+  border-color: #d1dce9;
 }
 
 .lbRanking ol > li[data-banner="sky"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
-  background: linear-gradient(108deg, #f4f9ff 0%, #e7f0ff 100%);
-  border-color: #cbdcf7;
+  --banner-glow-edge: #9dc3ff;
+  --banner-glow-middle: #c5dcff;
+  --banner-glow-fade: #eaf3ff;
+  border-color: #c4d8f5;
 }
 
 .lbRanking ol > li[data-banner="sand"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
-  background: linear-gradient(108deg, #fdfbf6 0%, #f5eee0 100%);
-  border-color: #e4d8c0;
+  --banner-glow-edge: #e6c790;
+  --banner-glow-middle: #efdeba;
+  --banner-glow-fade: #faf2e3;
+  border-color: #e0d2b6;
 }
 
 .lbRanking ol > li[data-banner="sage"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
-  background: linear-gradient(108deg, #f4faf7 0%, #e6f3ec 100%);
-  border-color: #cae0d4;
+  --banner-glow-edge: #9edcbc;
+  --banner-glow-middle: #c4ead6;
+  --banner-glow-fade: #edf9f2;
+  border-color: #bfdfc9;
 }
 
 .lbRanking ol > li[data-banner="dots"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
@@ -3612,8 +3633,10 @@
 }
 
 .lbRanking ol > li[data-banner="lavender"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
-  background: linear-gradient(108deg, #f9f7ff 0%, #f0ebfe 100%);
-  border-color: #dcd2f6;
+  --banner-glow-edge: #bba4ff;
+  --banner-glow-middle: #d9c9ff;
+  --banner-glow-fade: #f1eaff;
+  border-color: #d5c7f5;
 }
 
 .lbRanking ol > li[data-banner="grid"]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
@@ -3635,4 +3658,172 @@
     transparent 7px
   );
   border-color: #dfe3db;
+}
+
+/* Compact tier-colored rank pill inside the announcement banner */
+.lbAnnounceRank {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  color: #334155;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", var(--font-geist-sans), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.lbAnnounceRank svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.lbAnnounceRank[data-rank="1"] {
+  background: linear-gradient(180deg, #fff6db 0%, #fde8ad 100%);
+  border-color: #f0cf78;
+  color: #8a5305;
+}
+
+.lbAnnounceRank[data-rank="1"] svg {
+  color: #9a5d06;
+  fill: #ffca45;
+}
+
+.lbAnnounceRank[data-rank="2"] {
+  background: linear-gradient(180deg, #f8fafc 0%, #e7edf5 100%);
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.lbAnnounceRank[data-rank="3"] {
+  background: linear-gradient(180deg, #fff5eb 0%, #fde4cc 100%);
+  border-color: #efc094;
+  color: #9a3412;
+}
+
+.lbAnnounceAge {
+  font-size: 13px;
+  color: #64748b;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Quiet sidebar feed for recent bids, founder newsletter posts, and digests */
+.lbUpdates {
+  padding-top: 18px;
+  border-top: 1px solid var(--edge);
+}
+
+.lbUpdatesHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.lbUpdatesHead h3 {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.lbUpdatesHead a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--blue);
+  text-decoration: none;
+}
+
+.lbUpdatesHead a:hover {
+  text-decoration: underline;
+}
+
+.lbUpdatesHead svg {
+  width: 12px;
+  height: 12px;
+}
+
+.lbUpdates ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lbUpdates li + li {
+  border-top: 1px solid #edf1f7;
+}
+
+.lbUpdates li a {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 4px;
+  margin: 0 -4px;
+  border-radius: 8px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 140ms ease;
+}
+
+.lbUpdates li a:hover {
+  background: rgba(15, 23, 42, 0.035);
+}
+
+.lbUpdateIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-top: 1px;
+  border-radius: 7px;
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.lbUpdateIcon[data-kind="bid"] {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.lbUpdateIcon[data-kind="digest"] {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.lbUpdateBody {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lbUpdateTitle {
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.32;
+  color: var(--ink);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.lbUpdateMeta {
+  font-size: 11.5px;
+  color: var(--gray);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

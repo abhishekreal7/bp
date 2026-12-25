@@ -33,6 +33,7 @@ export const productSettings = pgTable("product_settings", {
   product: text().primaryKey(),
   hide_ratings: boolean().notNull().default(false),
   banner_style: text(),
+  tech_stack: text(),
   updated_at: time(),
 });
 export const organizations = pgTable("organizations", {

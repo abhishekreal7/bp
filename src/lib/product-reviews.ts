@@ -17,11 +17,24 @@ export async function standaloneProduct(slug: string) {
   if (process.env.NODE_ENV !== "development" || !local) return;
   const host = (await headers()).get("host") ?? "";
   if (!/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(host)) return;
-  const sample = samples.find(([name]) => name.toLowerCase() + ".example" === slug);
-  if (!sample) return;
+  const idx = samples.findIndex(([name]) => name.toLowerCase() + ".example" === slug);
+  if (idx < 0) return;
+  const sample = samples[idx];
   return {
-    name: sample[0], tagline: sample[1], category: sample[2],
-    logo: null, url: null, example: true, icon: sample[4], color: sample[5],
+    name: sample[0],
+    tagline: sample[1],
+    category: sample[2],
+    domain: slug,
+    listed: "",
+    placementCents: sample[3],
+    description: sample[6],
+    clicks: sample[7],
+    sampleIndex: idx,
+    logo: null,
+    url: null,
+    example: true,
+    icon: sample[4],
+    color: sample[5],
   } as const;
 }
 
@@ -63,6 +76,18 @@ export async function bannerStyleFor(product: string): Promise<string | null> {
   const [row] = await db<{ banner_style: string | null }[]>`
     select banner_style from product_settings where product = ${product}`;
   return row?.banner_style ?? null;
+}
+
+export async function productPageSettings(
+  product: string,
+): Promise<{ bannerStyle: string | null; techStack: string | null }> {
+  const [row] = await db<
+    { banner_style: string | null; tech_stack: string | null }[]
+  >`select banner_style, tech_stack from product_settings where product = ${product}`;
+  return {
+    bannerStyle: row?.banner_style ?? null,
+    techStack: row?.tech_stack ?? null,
+  };
 }
 
 export async function reviewsFor(product: string) {

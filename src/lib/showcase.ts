@@ -1,5 +1,5 @@
-import { db, type Tx } from "./db";
-import { lockShowcaseWorkspace } from "./showcase-owner";
+import { db, local, sandboxId, type Tx } from "./db";
+import { lockShowcaseWorkspace, showcaseOwner } from "./showcase-owner";
 import { listingMinimumCents, rankIncrement, type Auction } from "./shared";
 
 import { dodoReady } from "./dodo";
@@ -83,6 +83,18 @@ export async function ensureRound() {
     return { a, org };
   });
 }
+async function readActiveRound() {
+  const [org] = local
+    ? await db<{ id: string }[]>`select id from organizations where id=${sandboxId} and sandbox`
+    : await db<{ id: string }[]>`select id from organizations where external_id=${showcaseOwner()} and not sandbox`;
+  if (!org) return null;
+  const [a] = await db`select a.*,s.name,s.kind,s.domains,s.radius,s.accent,s.theme,s.showcase,o.sandbox,
+ (select count(*)::int from bids where auction_id=a.id and review in ('approved','pending')) bid_count
+ from slots s join auctions a on a.slot_id=s.id join organizations o on o.id=s.org_id
+ where s.org_id=${org.id} and s.showcase and a.ends_at is null order by s.created_at desc limit 1`;
+  if (!a || !["active", "closing"].includes(a.status)) return null;
+  return { a, org: org.id };
+}
 export async function board(options: BoardQuery = {}): Promise<Board> {
   const limit = Math.max(
     1,
@@ -94,18 +106,7 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
   const sort = options.sort === "newest" ? "newest" : "top";
   const pattern = q ? `%${escapeLike(q)}%` : null;
 
-  const { a, org } = await ensureRound();
-  const featuredClicks = await featuredClickCounts();
-  const backers = await db<
-    { product_slug: string }[]
-  >`select product_slug from early_backers where org_id=${org}`;
-  const backerSlugs = new Set(backers.map((row) => row.product_slug));
-  const categoryRows = await db<{ category: string }[]>`
-    select distinct trim(tag) as category
-    from bids b cross join lateral unnest(string_to_array(coalesce(nullif(b.category, ''), 'Project'), ',')) as tags(tag)
-    where b.auction_id=${a.id} and b.review='approved'
-    order by category`;
-  const availableCategories = categoryRows.map((r) => r.category);
+  const { a, org } = (await readActiveRound()) ?? (await ensureRound());
 
   const filterClause = db`
     where true
@@ -125,43 +126,66 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
       ? db`order by ranked.listed_at desc, ranked.cents desc, ranked.winner desc, ranked.created_at asc, ranked.id`
       : db`order by ranked.cents desc, ranked.winner desc, ranked.created_at asc, ranked.id`;
 
-  const [{ total }] = await db<{ total: number }[]>`
-    with ranked as (
-      select distinct on (product_slug)
-        product_slug, name, tagline, category, url
-      from bids b
-      where auction_id=${a.id} and review='approved'
-      order by product_slug, cents desc, winner desc, created_at asc, id
-    )
-    select count(*)::int as total from ranked ${filterClause}`;
-
-  const leaders = await db<Product[]>`
-    with ranked as (
-      select distinct on (product_slug)
-        id, name, url, tagline, logo, category, cents, winner, product_slug slug,
-        coalesce(held_since, created_at) created_at,
-        min(b.created_at) over (partition by product_slug) listed_at
-      from bids b
-      where auction_id=${a.id} and review='approved'
-      order by product_slug, cents desc, winner desc, created_at asc, id
-    )
-    select id, name, url, tagline, logo, category, cents, winner, slug, created_at, listed_at
-    from ranked
-    ${filterClause}
-    ${orderClause}
-    limit ${limit} offset ${offset}`;
-  // Keep repeat bids in the feed even though the rankings group by product.
-  const activity = await db<BoardEvent[]>`
-    select b.id, b.product_slug slug, b.name, b.cents,
-      coalesce(b.held_since, b.created_at) as "at",
-      (b.winner or b.held_ms > 0) as spotlight
-    from bids b
-    where b.auction_id=${a.id} and b.review='approved' and b.fingerprint <> 'seed'
-      and exists (
-        select 1 from payments p
-        where p.bid_id=b.id and p.state='succeeded' and p.confirmed_live
+  const [
+    featuredClicks,
+    backers,
+    categoryRows,
+    totalRows,
+    leaders,
+    activity,
+    activeRows,
+  ] = await Promise.all([
+    featuredClickCounts(),
+    db<{ product_slug: string }[]>`select product_slug from early_backers where org_id=${org}`,
+    db<{ category: string }[]>`
+      select distinct trim(tag) as category
+      from bids b cross join lateral unnest(string_to_array(coalesce(nullif(b.category, ''), 'Project'), ',')) as tags(tag)
+      where b.auction_id=${a.id} and b.review='approved'
+      order by category`,
+    db<{ total: number }[]>`
+      with ranked as (
+        select distinct on (product_slug)
+          product_slug, name, tagline, category, url
+        from bids b
+        where auction_id=${a.id} and review='approved'
+        order by product_slug, cents desc, winner desc, created_at asc, id
       )
-    order by "at" desc, b.id desc limit 10`;
+      select count(*)::int as total from ranked ${filterClause}`,
+    db<Product[]>`
+      with ranked as (
+        select distinct on (product_slug)
+          id, name, url, tagline, logo, category, cents, winner, product_slug slug,
+          coalesce(held_since, created_at) created_at,
+          min(b.created_at) over (partition by product_slug) listed_at
+        from bids b
+        where auction_id=${a.id} and review='approved'
+        order by product_slug, cents desc, winner desc, created_at asc, id
+      )
+      select id, name, url, tagline, logo, category, cents, winner, slug, created_at, listed_at
+      from ranked
+      ${filterClause}
+      ${orderClause}
+      limit ${limit} offset ${offset}`,
+    // Keep repeat bids in the feed even though the rankings group by product.
+    db<BoardEvent[]>`
+      select b.id, b.product_slug slug, b.name, b.cents,
+        coalesce(b.held_since, b.created_at) as "at",
+        (b.winner or b.held_ms > 0) as spotlight
+      from bids b
+      where b.auction_id=${a.id} and b.review='approved' and b.fingerprint <> 'seed'
+        and exists (
+          select 1 from payments p
+          where p.bid_id=b.id and p.state='succeeded' and p.confirmed_live
+        )
+      order by "at" desc, b.id desc limit 10`,
+    db`select 1 from spotlight_checkouts where auction_id=${a.id} and state='open' and created_at>now()-interval '3 minutes'`,
+  ]);
+
+  const backerSlugs = new Set(backers.map((row) => row.product_slug));
+  const availableCategories = categoryRows.map((r) => r.category);
+  const total = totalRows[0]?.total ?? 0;
+  const active = activeRows[0];
+
   if (leaders.length) {
     const stats = await db<{ slug: string; clicks: number }[]>`
       select b.product_slug slug, count(*)::int clicks
@@ -175,8 +199,6 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
       p.earlyBacker = backerSlugs.has(p.slug);
     }
   }
-  const [active] =
-    await db`select 1 from spotlight_checkouts where auction_id=${a.id} and state='open' and created_at>now()-interval '3 minutes'`;
   const ready =
     a.sandbox ||
     !!(

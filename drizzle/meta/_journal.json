@@ -141,6 +141,13 @@
       "when": 1798008500000,
       "tag": "0019_product_banner_style",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798011800000,
+      "tag": "0020_product_tech_stack",
+      "breakpoints": true
     }
   ]
 }
