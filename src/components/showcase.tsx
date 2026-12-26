@@ -1075,12 +1075,24 @@ export default function Showcase({
   const featured = queuedFeatured
     ? (announcementById.get(queuedFeatured.id) ?? queuedFeatured)
     : (announcementPool[activeStepIndex] ?? fallbackFeatured);
+  const featuredAgeMs = featured.at ? Math.max(0, now - Date.parse(featured.at)) : 0;
+  const featuredIsToday =
+    !featured.at || (Number.isFinite(featuredAgeMs) && featuredAgeMs < 86_400_000);
   const featuredIsFresh = isFreshItem(featured);
-  const cornerBadge = featuredIsFresh
-    ? "NEW"
-    : featured.rank === 1
-      ? "TOP"
-      : "LIVE";
+  const cornerBadge = featuredIsToday
+    ? "TODAY"
+    : featuredIsFresh
+      ? "NEW"
+      : featured.rank === 1
+        ? "TOP"
+        : "FEATURED";
+  const cornerBadgeAria = featuredIsToday
+    ? "Listed today"
+    : featuredIsFresh
+      ? "New listing"
+      : featured.rank === 1
+        ? "Top listing"
+        : "Featured listing";
   const featuredDomain = productDomain(featured.url);
   const listings = [
     ...ranked,
@@ -1320,7 +1332,7 @@ export default function Showcase({
             >
               <span
                 className="lbAnnounceLabel"
-                aria-label={featuredIsFresh ? "New listing" : featured.rank === 1 ? "Top listing" : "Live listing"}
+                aria-label={cornerBadgeAria}
               >
                 <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path
