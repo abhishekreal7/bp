@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Hall of Fame · Bidapest",
   description:
-    "The Bidapest red-carpet Walk of Fame — the top products on Bidapest.",
+    "The Bidapest red-carpet Hall of Fame — the top products on Bidapest.",
   alternates: { canonical: absolute("/hall-of-fame") },
 };
 
@@ -437,7 +437,7 @@ export default async function HallOfFamePage() {
           <div className="rcSkyContent">
             <span className="rcEyebrow">
               <Crown aria-hidden="true" />
-              Bidapest Walk of Fame
+              Bidapest Red Carpet
             </span>
             <h1 className="rcTitle">Hall of Fame</h1>
             <p className="rcSubtitle">
@@ -485,7 +485,7 @@ export default async function HallOfFamePage() {
         </section>
 
         {/* Pure vector perspective red carpet with inlaid 5-point Walk of Fame stars */}
-        <section className="rcCarpetScene" aria-label="Red carpet Walk of Fame">
+        <section className="rcCarpetScene" aria-label="Red carpet Hall of Fame">
           <CarpetBackdrop />
           <div className="rcHexRunway">
             {carpetTop.map((entry) => {
@@ -507,7 +507,7 @@ export default async function HallOfFamePage() {
         {walkRest.length > 0 && (
           <section className="rcGallery" aria-labelledby="more-walk-of-fame">
             <div className="rcGalleryHead">
-              <h2 id="more-walk-of-fame">More on the Walk of Fame</h2>
+              <h2 id="more-walk-of-fame">More in the Hall of Fame</h2>
               <span>{entries.length} listed</span>
             </div>
             <div className="rcHexGrid">
