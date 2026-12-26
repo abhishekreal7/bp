@@ -10,6 +10,7 @@ type WhopWebhookEvent = {
   data?: {
     id?: string;
     payment_id?: string;
+    status?: string | null;
     checkout_configuration_id?: string | null;
     checkout_configuration?: { id?: string | null } | null;
     metadata?: Record<string, unknown> | null;
@@ -46,6 +47,7 @@ export async function POST(r: Request) {
   if (
     type === "payment.succeeded" ||
     type === "payment.failed" ||
+    type === "payment.canceled" ||
     type === "payment.cancelled"
   ) {
     const kind = String(meta.kind || "");
@@ -79,19 +81,35 @@ export async function POST(r: Request) {
     }
   }
 
-  if (type === "refund.succeeded" || type === "refund.failed") {
+  if (
+    type === "refund.succeeded" ||
+    type === "refund.failed" ||
+    type === "refund.created" ||
+    type === "refund.updated"
+  ) {
     const paymentId = data.payment_id || data.id;
-    if (paymentId) {
+    const rawStatus = String(data.status || "").toLowerCase();
+    const isSucceeded =
+      type === "refund.succeeded" ||
+      rawStatus === "succeeded" ||
+      rawStatus === "completed" ||
+      rawStatus === "refunded";
+    const isFailed =
+      type === "refund.failed" ||
+      rawStatus === "failed" ||
+      rawStatus === "canceled" ||
+      rawStatus === "cancelled";
+    if (paymentId && (isSucceeded || isFailed)) {
       await recordWhopRefund(
         owner,
         paymentId,
-        type === "refund.succeeded" ? "succeeded" : "failed",
+        isSucceeded ? "succeeded" : "failed",
         data.id,
       );
     }
   }
 
-  if (type.startsWith("dispute.")) {
+  if (type.startsWith("dispute.") || type.startsWith("dispute_alert.")) {
     const paymentId = data.payment_id || data.id;
     if (paymentId) {
       await db`insert into audit_logs(org_id,actor,action,target,key)
