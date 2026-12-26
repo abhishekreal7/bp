@@ -112,27 +112,37 @@ export async function createWhopCheckout(
 ) {
   const cfg = whopConfig(owner);
   requireThat(cfg, "Whop is not configured for this publisher", 503);
-  const body = {
-    mode: "payment",
-    redirect_url: input.redirectUrl,
-    metadata: input.metadata,
-    plan: {
-      company_id: cfg.companyId,
-      ...(cfg.productId ? { product_id: cfg.productId } : {}),
-      currency: "usd",
-      initial_price: Number((input.amountCents / 100).toFixed(2)),
-      force_create_new_plan: true,
+  requireThat(cfg.productId, "Missing WHOP_PRODUCT_ID", 503);
+
+  const variant = await whopFetch<{ id?: string }>(owner, "/variants", {
+    method: "POST",
+    body: JSON.stringify({
+      account_id: cfg.companyId,
+      product_id: cfg.productId,
       title: input.title.slice(0, 80),
       description: input.description.slice(0, 240),
-    },
-  };
+      billing_type: "one_time",
+      currency: "usd",
+      initial_price: Number((input.amountCents / 100).toFixed(2)),
+      visibility: "hidden",
+      unlimited_stock: true,
+    }),
+  });
+  requireThat(variant.id, "Whop did not return a variant ID", 502);
+
   const created = await whopFetch<{
     id?: string;
     purchase_url?: string;
     url?: string;
   }>(owner, "/checkout_configurations", {
     method: "POST",
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      account_id: cfg.companyId,
+      variant_id: variant.id,
+      mode: "payment",
+      redirect_url: input.redirectUrl,
+      metadata: input.metadata,
+    }),
   });
   const id = created.id;
   const url = created.purchase_url || created.url;
@@ -158,7 +168,7 @@ export async function findWhopPaymentForCheckout(
   const cfg = whopConfig(owner);
   requireThat(cfg, "Whop is not configured for this publisher", 503);
   const params = new URLSearchParams({
-    company_id: cfg.companyId,
+    account_id: cfg.companyId,
     first: "25",
   });
   const res = await whopFetch<{ data?: WhopPayment[] }>(
