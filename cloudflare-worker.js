@@ -81,6 +81,7 @@ const INVALIDATE_ROUTES = {
   "/api/reviews": ["/", "/api/showcase"],
   "/api/bids": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
   "/api/dodo": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
+  "/api/whop": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
   "/api/free-badge": ["/", "/api/showcase", "/directory", "/hall-of-fame"],
   "/api/showcase/view": ["/", "/api/showcase"],
   "/api/studio": ["/", "/api/showcase", "/directory", "/hall-of-fame"],

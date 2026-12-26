@@ -2,6 +2,19 @@ import { after } from "next/server";
 import { createHmac } from "node:crypto";
 import { db, base, requireThat, type Tx } from "../db";
 import { checkProduct, merchant, dodo, refundDodo, spotlightCheckoutPaused } from "../dodo";
+import {
+  createWhopCheckout,
+  findWhopPaymentForCheckout,
+  isWhopPaymentFailed,
+  isWhopPaymentPaid,
+  isWhopPaymentRefunded,
+  refundWhopPayment,
+  retrieveWhopPayment,
+  whopAmountToCents,
+  whopCheckoutPaused,
+  whopConfig,
+  whopPreferred,
+} from "../whop";
 import { bidInput, listingMinimumCents, rankIncrement, type BidInput } from "../shared";
 import { change, enqueue, lock, type Result } from "./index";
 import { issueListingLink } from "../listing-access";
@@ -78,6 +91,46 @@ async function createSession(
   bidId?: string,
 ) {
   const owner: string = a.external_id;
+  if (whopPreferred(owner)) {
+    const wc = whopConfig(owner);
+    requireThat(wc, "Configure Whop for this publisher", 503);
+    if (kind === "spotlight")
+      requireThat(!whopCheckoutPaused(), "Live bidding is not open yet", 503);
+    const hex = createHmac("sha256", wc.apiKey)
+      .update(a.id + ":" + key)
+      .digest("hex");
+    const token = [
+      hex.slice(0, 8),
+      hex.slice(8, 12),
+      "4" + hex.slice(13, 16),
+      "a" + hex.slice(17, 20),
+      hex.slice(20, 32),
+    ].join("-");
+    const created = await createWhopCheckout(owner, {
+      amountCents: data.cents,
+      title: `Bidapest placement — ${data.name}`,
+      description: `One-time spotlight placement for ${data.name}`,
+      metadata: {
+        auction: a.id,
+        fingerprint,
+        kind,
+        claim_token: token,
+      },
+      redirectUrl: base() + "/checkout/return?claim=" + token,
+    });
+    const payload = {
+      provider: "whop",
+      kind,
+      bid: data,
+      bidId: bidId || null,
+      url: created.url,
+      product: wc.productId || null,
+    };
+    await t`insert into spotlight_checkouts(session,auction_id,key,fingerprint,payload,state,cancel_token,created_at) values(${created.id},${a.id},${key},${fingerprint},${t.json(payload)},'open',${token},clock_timestamp())`;
+    await change(t, a.id);
+    return { url: created.url };
+  }
+
   const m = owner && merchant(owner);
   requireThat(m, "Configure Dodo Payments for this publisher", 503);
   if (kind === "spotlight")
@@ -149,6 +202,7 @@ async function award(
   fingerprint: string,
   payment?: string,
   bidId?: string,
+  paymentProvider: "dodo" | "whop" = "dodo",
 ) {
   const { id, cents, name, email, url, buy, logo, tagline } = data;
   requireThat(a.sandbox || payment, "Confirmed payment required", 402);
@@ -170,7 +224,10 @@ async function award(
       set banner_style = excluded.banner_style, updated_at = now()`;
   }
   if (payment) {
-    const live = !a.sandbox && merchant(a.external_id)?.mode === "live_mode";
+    const live =
+      !a.sandbox &&
+      (paymentProvider === "whop" ||
+        merchant(a.external_id)?.mode === "live_mode");
     await t`insert into payments(auction_id,bid_id,intent,key,fingerprint,cents,state,confirmed_live) values(${id},${bid.id},${payment},${key},${fingerprint},${cents},'succeeded',${live})`;
     await t`insert into payout_ledger(org_id,bid_id,kind,cents,reference) values(${a.org_id},${bid.id},'capture',${cents},${payment})`;
     if (live && bid.review === "approved") {
@@ -251,7 +308,7 @@ export async function startClaim(
   prepare: boolean,
 ): Promise<Result> {
   if (a.sandbox) return award(t, a, data, key, fingerprint);
-  requireThat(prepare, "Start Dodo checkout first", 402);
+  requireThat(prepare, "Start checkout first", 402);
   const [prior] =
     await t`select * from spotlight_checkouts where auction_id=${a.id} and key=${key}`;
   if (prior) {
@@ -291,11 +348,9 @@ export async function syncCheckout(
   }
   if (c.state === "refund_requested") return { refunded: true };
   requireThat(a.external_id, "Missing publisher", 503);
-  const api = dodo(a.external_id);
-  const s = await api.checkoutSessions.retrieve(session);
-  requireThat(s.id === session, "Checkout session mismatch", 409);
-  const paymentId = paidId || s.payment_id;
-  const p = paymentId ? await api.payments.retrieve(paymentId) : null;
+
+  const isWhop =
+    c.payload?.provider === "whop" || String(session).startsWith("ch_");
   const kind: Kind = c.payload.kind || "spotlight";
   const offer = kind === "winner";
   const failOffer = async () => {
@@ -303,6 +358,100 @@ export async function syncCheckout(
       await t`update bids set review='failed' where id=${c.payload.bidId} and review in ('approved','pending')`;
     await change(t, a.id);
   };
+
+  if (isWhop) {
+    const p = paidId
+      ? await retrieveWhopPayment(a.external_id, paidId)
+      : await findWhopPaymentForCheckout(a.external_id, session, c.cancel_token);
+    if (paidId)
+      requireThat(isWhopPaymentPaid(p), "Waiting for payment confirmation", 503);
+    if (!p || !isWhopPaymentPaid(p)) {
+      if (c.state === "expired") return { expired: true };
+      const due = +a.now - +c.created_at >= (offer ? 1800000 : 180000);
+      const failed = isWhopPaymentFailed(p);
+      const pending =
+        p?.status === "pending" ||
+        p?.status === "processing" ||
+        p?.substatus === "processing";
+      if ((cancel || due || failed) && !pending) {
+        await t`update spotlight_checkouts set state='expired' where session=${session}`;
+        await failOffer();
+        return { expired: true };
+      }
+      return { url: c.payload.url };
+    }
+    const data = bidInput.parse(c.payload.bid);
+    const meta = p.metadata || {};
+    const linkedSession =
+      p.checkout_configuration_id || p.checkout_configuration?.id || "";
+    const sessionMatches =
+      linkedSession === session ||
+      String(meta.claim_token || "") === c.cancel_token ||
+      String(meta.session || "") === session;
+    requireThat(
+      sessionMatches &&
+        String(meta.auction || "") === data.id &&
+        data.id === a.id &&
+        String(meta.fingerprint || "") === c.fingerprint,
+      "Payment session mismatch",
+      409,
+    );
+    const subtotalCents = whopAmountToCents(p.subtotal);
+    const totalCents = whopAmountToCents(p.total);
+    const usdTotalCents = whopAmountToCents(p.usd_total);
+    const currencyOk = String(p.currency || "").toLowerCase() === "usd";
+    const valid =
+      currencyOk &&
+      (subtotalCents === data.cents ||
+        totalCents === data.cents ||
+        usdTotalCents === data.cents);
+    const target = await targetMinimum(t, a, data);
+    const eligible = offer
+      ? a.status === "closing" && data.cents === a.highest_bid_cents
+      : a.status === "active" &&
+        (kind === "buy_now"
+          ? a.buy_now === data.cents
+          : target !== null &&
+            data.cents >=
+              (target ??
+                (a.highest_bid_cents
+                  ? a.highest_bid_cents + a.increment
+                  : a.reserve)));
+    const allowed = kind !== "spotlight" || (await showcaseAllowed(t, a, data));
+    if (
+      c.state === "expired" ||
+      !eligible ||
+      !valid ||
+      !allowed ||
+      isWhopPaymentRefunded(p)
+    ) {
+      if (!isWhopPaymentRefunded(p)) {
+        await refundWhopPayment(a.external_id, p.id);
+      }
+      await t`update spotlight_checkouts set state='refund_requested',payload=null where session=${session}`;
+      await t`insert into audit_logs(org_id,actor,action,target) values(${a.org_id},'Whop','late or mismatched payment refund',${p.id})`;
+      if (c.state === "open") await failOffer();
+      return { refunded: true };
+    }
+    const result = await award(
+      t,
+      a,
+      data,
+      c.key,
+      c.fingerprint,
+      p.id,
+      c.payload.bidId,
+      "whop",
+    );
+    await t`update spotlight_checkouts set state='paid',payload=null where session=${session}`;
+    return result;
+  }
+
+  const api = dodo(a.external_id);
+  const s = await api.checkoutSessions.retrieve(session);
+  requireThat(s.id === session, "Checkout session mismatch", 409);
+  const paymentId = paidId || s.payment_id;
+  const p = paymentId ? await api.payments.retrieve(paymentId) : null;
   if (paidId)
     requireThat(
       p?.status === "succeeded",

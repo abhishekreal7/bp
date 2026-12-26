@@ -39,7 +39,7 @@ export async function GET(r: Request) {
     }
   }
   return new Response(
-    '<!doctype html><html><head><title>Confirming payment · Bidapest</title><meta http-equiv="refresh" content="6"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="background:#0b0c0f;color:#f4f5fa;font:16px system-ui;text-align:center;padding:15vh 5vw"><h1>Confirming your payment</h1><p>Waiting for Dodo Payments. This page will refresh automatically.</p><p>Please avoid paying twice. Check your email for a receipt.</p><a href="/" style="color:#82a5ff">Return to the spotlight</a></body></html>',
+    '<!doctype html><html><head><title>Confirming payment · Bidapest</title><meta http-equiv="refresh" content="6"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="background:#0b0c0f;color:#f4f5fa;font:16px system-ui;text-align:center;padding:15vh 5vw"><h1>Confirming your payment</h1><p>Waiting for payment confirmation. This page will refresh automatically.</p><p>Please avoid paying twice. Check your email for a receipt.</p><a href="/" style="color:#82a5ff">Return to the spotlight</a></body></html>',
     {
       headers: {
         "Content-Type": "text/html; charset=utf-8",

@@ -1,5 +1,6 @@
 import { db, requireThat, type Tx } from "../db";
 import { dodo, refundDodo } from "../dodo";
+import { refundWhopPayment } from "../whop";
 import { change, enqueue, lock } from "../auction-engine";
 import {
   dispatchAfterCommit,
@@ -84,6 +85,25 @@ export async function recordRefund(owner: string, ref: string) {
     }
   });
 }
+export async function recordWhopRefund(
+  owner: string,
+  paymentId: string,
+  status: "succeeded" | "failed",
+  refundId?: string,
+) {
+  await db.begin(async (t) => {
+    const [p] = await t`select * from payments where intent=${paymentId}`;
+    if (!p) return;
+    const a = await lock(t, p.auction_id);
+    requireThat(owner === a.external_id, "Invalid merchant", 403);
+    if (status === "succeeded") {
+      await removePlacement(t, a, p.bid_id, refundId || paymentId);
+    } else {
+      await t`update payments set state='refund_failed' where id=${p.id} and state='refund_pending'`;
+      await change(t, a.id);
+    }
+  });
+}
 export async function moderate(
   org: string,
   actor: string,
@@ -122,23 +142,33 @@ export async function moderate(
       else {
         requireThat(
           b.intent && b.state === "succeeded" && a.external_id,
-          "No refundable Dodo payment",
+          "No refundable payment",
           409,
         );
-        requireThat(
-          (
-            await t`select session from spotlight_checkouts where auction_id=${a.id} and key=${b.key} and state='paid'`
-          ).length,
-          "Payment was not collected through Dodo",
-          409,
-        );
-        const refund = await refundDodo(a.external_id, b.intent);
-        requireThat(refund.status !== "failed", "Dodo refund failed", 502);
-        if (refund.status === "succeeded")
-          await removePlacement(t, a, bid, refund.refund_id);
-        else {
-          await t`update payments set state='refund_pending',refund_id=${refund.refund_id} where intent=${b.intent}`;
-          await change(t, a.id);
+        const [checkout] =
+          await t`select session, payload from spotlight_checkouts where auction_id=${a.id} and key=${b.key} and state='paid'`;
+        requireThat(checkout, "Payment was not collected through checkout", 409);
+        const isWhop =
+          String(checkout.session).startsWith("ch_") ||
+          checkout.payload?.provider === "whop";
+        if (isWhop) {
+          const refund = await refundWhopPayment(a.external_id, b.intent);
+          requireThat(refund.status !== "failed", "Whop refund failed", 502);
+          await removePlacement(
+            t,
+            a,
+            bid,
+            refund.refund_id || refund.id || b.intent,
+          );
+        } else {
+          const refund = await refundDodo(a.external_id, b.intent);
+          requireThat(refund.status !== "failed", "Dodo refund failed", 502);
+          if (refund.status === "succeeded")
+            await removePlacement(t, a, bid, refund.refund_id);
+          else {
+            await t`update payments set state='refund_pending',refund_id=${refund.refund_id} where intent=${b.intent}`;
+            await change(t, a.id);
+          }
         }
       }
     } else if (action === "hide") {

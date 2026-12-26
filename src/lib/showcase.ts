@@ -3,6 +3,7 @@ import { lockShowcaseWorkspace, showcaseOwner } from "./showcase-owner";
 import { listingMinimumCents, rankIncrement, type Auction } from "./shared";
 
 import { dodoReady } from "./dodo";
+import { whopReady } from "./whop";
 import { rateLimitReady } from "./http";
 export type Product = {
   id: string | null;
@@ -240,7 +241,7 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
   const ready =
     a.sandbox ||
     !!(
-      dodoReady() &&
+      (whopReady() || dodoReady()) &&
       rateLimitReady() &&
       process.env.TURNSTILE_SECRET &&
       process.env.NEXT_PUBLIC_TURNSTILE_KEY &&
@@ -248,7 +249,9 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
     );
   return {
     testMode:
-      !a.sandbox && process.env.DODO_PAYMENTS_ENVIRONMENT === "test_mode",
+      !a.sandbox &&
+      !whopReady() &&
+      process.env.DODO_PAYMENTS_ENVIRONMENT === "test_mode",
     auction: { ...a, views: 0, clicks: leaders[0]?.clicks ?? 0 } as Auction,
     now: Date.now(),
     connected: ready,
