@@ -26,7 +26,8 @@ export default function Terms() {
         <p>
           Bidapest may hide or remove a listing, suspend its access, or block its
           destination if it violates these rules. Bidapest may issue a refund
-          through Dodo Payments. Hiding a listing does not automatically
+          through the original payment processor. Hiding a listing does not
+          automatically
           initiate a refund. This policy does not limit applicable consumer
           rights.
         </p>

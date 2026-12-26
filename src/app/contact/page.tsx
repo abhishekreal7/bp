@@ -32,8 +32,8 @@ export default function ContactPage() {
       <section className="aboutProduct">
         <h2>What to include for faster help</h2>
         <p>
-          For billing, checkout, or refund questions, please include your Dodo
-          Payments receipt ID (or the email used at checkout) and your product
+          For billing, checkout, or refund questions, please include your
+          payment receipt ID (or the email used at checkout) and your product
           URL. For listing edits or removals, include the link to your product
           page on Bidapest.
         </p>

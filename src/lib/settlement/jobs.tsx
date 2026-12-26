@@ -149,9 +149,8 @@ async function mail(
             <Text>Your bid was {money(b.cents)} USD.</Text>
             {offer && (
               <Text>
-                Your offer lasts 30 minutes from issue. Pay through Dodo
-                Payments to secure the placement, or it will pass to the next
-                bidder.
+                Your offer lasts 30 minutes from issue. Complete checkout to
+                secure the placement, or it will pass to the next bidder.
               </Text>
             )}
             <Button

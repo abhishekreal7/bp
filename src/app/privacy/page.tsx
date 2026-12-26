@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <div className="lbIntro">
         <div>
           <h1>Privacy policy</h1>
-          <p>Last updated December 21, 2026.</p>
+          <p>Last updated December 26, 2026.</p>
         </div>
       </div>
 
@@ -37,14 +37,15 @@ export default function PrivacyPage() {
       <section className="aboutProduct">
         <h2>Payments and third-party services</h2>
         <p>
-          Paid bids and checkout are processed by Dodo Payments, our payment
-          provider and merchant of record. Bidapest never sees or stores your
-          full card number or banking credentials.
+          Paid bids and checkout are processed by Whop, our payment processor.
+          Bidapest never sees or stores your full card number or banking
+          credentials.
         </p>
         <p>
           We use Cloudflare Turnstile to protect public forms from automated
-          abuse, Upstash Redis for temporary rate-limit counters, Supabase
-          (PostgreSQL) for application data, and Netlify for hosting.
+          abuse, Cloudflare Workers for hosting and edge rate limiting, Upstash
+          Redis for temporary rate-limit counters where configured, and Supabase
+          (PostgreSQL) for application data.
         </p>
       </section>
 

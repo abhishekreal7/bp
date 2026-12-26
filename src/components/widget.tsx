@@ -766,7 +766,7 @@ export function Checkout({
               <small>
                 {a.sandbox
                   ? "Sandbox bid. No payment or email is sent. "
-                  : "Includes the next Monday founder digest. We’ll email a private link after payment. Applicable tax is shown in Dodo Checkout. "}
+                  : "Includes the next Monday founder digest. We’ll email a private link after payment. Applicable tax is shown at checkout. "}
                 By continuing, you agree to the{" "}
                 <a
                   className="underline"
@@ -783,7 +783,7 @@ export function Checkout({
                   ? "Confirming…"
                   : a.sandbox
                     ? `Confirm ${money(data.cents)} bid`
-                    : `Pay ${money(data.cents)} with Dodo`}
+                    : `Pay ${money(data.cents)}`}
               </Button>
             </>
           ) : (
@@ -845,9 +845,10 @@ export function Checkout({
                 <>
                   {permanent ? (
                     <p>
-                      Dodo Payments will charge {money(data.cents)} plus any
-                      applicable tax at checkout. Checkout is reserved for three
-                      minutes. Your rank is based on your confirmed bid.{" "}
+                      You will be charged {money(data.cents)} plus any
+                      applicable tax at checkout via Whop. Checkout is reserved
+                      for three minutes. Your rank is based on your confirmed
+                      bid.{" "}
                       {target && !leadsAtThisPrice
                         ? "This amount leaves the current #1 in place. "
                         : "If you take #1, you hold it until outbid. "}
@@ -858,8 +859,8 @@ export function Checkout({
                       {buy
                         ? "Pay " +
                           money(data.cents) +
-                          " plus applicable tax with Dodo Payments. Your purchase is confirmed after payment."
-                        : "No charge today. If you lead at close, we’ll email a Dodo Payments checkout link. You’ll have 30 minutes to pay before the next bidder gets the offer."}
+                          " plus applicable tax at checkout. Your purchase is confirmed after payment."
+                        : "No charge today. If you lead at close, we’ll email a checkout link. You’ll have 30 minutes to pay before the next bidder gets the offer."}
                     </p>
                   )}
                   <div ref={verification} />
@@ -903,7 +904,7 @@ export function Checkout({
                   Continue to Checkout <ArrowRight size={16} />
                 </>
               ) : (permanent || buy) && !a.sandbox ? (
-                "Continue to Dodo Payments"
+                "Continue to Checkout"
               ) : buy ? (
                 "Confirm purchase"
               ) : (
@@ -927,7 +928,7 @@ export function Checkout({
             {a.sandbox
               ? "Sandbox · No charges"
               : permanent || buy
-                ? "Dodo payment confirmed"
+                ? "Payment confirmed"
                 : "Bid recorded · No payment due yet"}
             {permanent
               ? target

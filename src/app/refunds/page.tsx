@@ -4,7 +4,7 @@ import { absolute } from "@/lib/archive";
 export const metadata = {
   title: "Refund policy | Bidapest",
   description:
-    "Refund and cancellation policy for paid Bidapest leaderboard listings processed by Dodo Payments.",
+    "Refund and cancellation policy for paid Bidapest leaderboard listings.",
   alternates: { canonical: absolute("/refunds") },
 };
 
@@ -14,16 +14,16 @@ export default function RefundsPage() {
       <div className="lbIntro">
         <div>
           <h1>Refund &amp; cancellation policy</h1>
-          <p>Last updated December 21, 2026.</p>
+          <p>Last updated December 26, 2026.</p>
         </div>
       </div>
 
       <section className="aboutProduct">
         <h2>One-time bids — no recurring subscription</h2>
         <p>
-          Paid placements on Bidapest are one-time bids processed through Dodo
-          Payments. There is no recurring subscription to cancel and you will
-          never be automatically rebilled.
+          Paid placements on Bidapest are one-time bids processed through our
+          payment processor (Whop). There is no recurring subscription to cancel
+          and you will never be automatically rebilled.
         </p>
       </section>
 
@@ -37,11 +37,11 @@ export default function RefundsPage() {
           </a>{" "}
           within 7 days of payment with your receipt ID and product URL.
           Approved refunds are issued back to the original payment method
-          through Dodo Payments.
+          through our payment processor.
         </p>
         <p>
           If a paid bid cannot claim the spotlight due to a conflict during
-          checkout, a refund is automatically requested through Dodo Payments.
+          checkout, a refund is automatically requested.
         </p>
       </section>
 

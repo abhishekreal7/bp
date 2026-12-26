@@ -1402,7 +1402,7 @@ export default function Showcase({
         {pending === "refund" && (
           <p role="status">
             This checkout could not claim the spotlight. A refund was requested
-            through Dodo Payments.
+            through our payment processor.
           </p>
         )}
         {pending === "expired" && (
@@ -1787,32 +1787,6 @@ export default function Showcase({
                 </p>
               )}
             </section>
-            {!demo && <NewsletterSignup />}
-            {showActivity && (
-              <BoardActivity
-                key={demo ? "examples" : a.id}
-                events={events}
-                featuredClicks={demo ? undefined : (board.featuredClicks ?? {})}
-                now={now}
-                status={
-                  demo
-                    ? "Examples"
-                    : online
-                      ? "Live"
-                      : started
-                        ? "Reconnecting"
-                        : "Syncing"
-                }
-              />
-            )}
-            <section className="lbInfo">
-              <h3>{demo ? "Example leaderboard" : "How rankings work"}</h3>
-              <p>
-                {demo
-                  ? "These fictional products, bids and clicks show how the board fills up. Switch to the live board to see actual entries."
-                  : "Each product keeps its best bid. Outbid products stay in the directory and keep their profile links."}
-              </p>
-            </section>
             {!demo && (() => {
               const liveBidUpdates: SidebarUpdate[] = events.slice(0, 2).map((ev) => ({
                 id: "ev:" + ev.id,
@@ -1863,6 +1837,32 @@ export default function Showcase({
                 </section>
               );
             })()}
+            {showActivity && (
+              <BoardActivity
+                key={demo ? "examples" : a.id}
+                events={events}
+                featuredClicks={demo ? undefined : (board.featuredClicks ?? {})}
+                now={now}
+                status={
+                  demo
+                    ? "Examples"
+                    : online
+                      ? "Live"
+                      : started
+                        ? "Reconnecting"
+                        : "Syncing"
+                }
+              />
+            )}
+            <section className="lbInfo">
+              <h3>{demo ? "Example leaderboard" : "How rankings work"}</h3>
+              <p>
+                {demo
+                  ? "These fictional products, bids and clicks show how the board fills up. Switch to the live board to see actual entries."
+                  : "Each product keeps its best bid. Outbid products stay in the directory and keep their profile links."}
+              </p>
+            </section>
+            {!demo && <NewsletterSignup />}
           </div>
         </div>
         <footer>
