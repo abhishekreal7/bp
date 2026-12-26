@@ -400,11 +400,18 @@ export async function syncCheckout(
     const totalCents = whopAmountToCents(p.total);
     const usdTotalCents = whopAmountToCents(p.usd_total);
     const currencyOk = String(p.currency || "").toLowerCase() === "usd";
+    // Whop auto-converts checkout currency for international buyers (e.g. INR),
+    // so accept non-USD payments when usd_total matches the bid amount (within 1¢ rounding).
+    const fxUsdMatch =
+      !currencyOk &&
+      usdTotalCents !== null &&
+      Math.abs(usdTotalCents - data.cents) <= 1;
     const valid =
-      currencyOk &&
-      (subtotalCents === data.cents ||
-        totalCents === data.cents ||
-        usdTotalCents === data.cents);
+      (currencyOk &&
+        (subtotalCents === data.cents ||
+          totalCents === data.cents ||
+          usdTotalCents === data.cents)) ||
+      fxUsdMatch;
     const target = await targetMinimum(t, a, data);
     const eligible = offer
       ? a.status === "closing" && data.cents === a.highest_bid_cents
