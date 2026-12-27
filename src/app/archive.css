@@ -2724,8 +2724,11 @@
 }
 
 .pricingIntro {
+  display: block;
   text-align: center;
   margin-bottom: 34px;
+  padding: 0;
+  border: 0;
 }
 
 .pricingIntro h1 {
@@ -2849,6 +2852,7 @@
   color: #2563eb;
 }
 
+.archive .pricingBtn,
 .pricingBtn {
   margin-top: auto;
   flex: none;

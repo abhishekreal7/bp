@@ -28,10 +28,10 @@ export default function PricingPage() {
   return (
     <Archive>
       <div className="pricingShell">
-        <header className="pricingIntro">
+        <div className="pricingIntro">
           <h1>Pricing</h1>
           <p>Simple one-time payment. No subscriptions or hidden fees.</p>
-        </header>
+        </div>
 
         <section className="pricingGrid" aria-label="Plans">
           <article className="pricingCard pricingCardFeatured">
