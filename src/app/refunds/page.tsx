@@ -14,7 +14,7 @@ export default function RefundsPage() {
       <div className="lbIntro">
         <div>
           <h1>Refund &amp; cancellation policy</h1>
-          <p>Last updated December 26, 2026.</p>
+          <p>Last updated December 27, 2026.</p>
         </div>
       </div>
 
@@ -30,8 +30,10 @@ export default function RefundsPage() {
       <section className="aboutProduct">
         <h2>When refunds apply</h2>
         <p>
-          If you were charged for a listing that failed to publish, experienced
-          a duplicate or accidental payment, or have a billing issue, contact{" "}
+          Once a paid listing is published live, all bids are final and
+          non-refundable. Refunds are only issued if you were charged for a
+          listing that failed to publish, experienced a duplicate charge, or
+          had a verified billing error — contact{" "}
           <a href="mailto:support@bidapest.lol" className="underline">
             support@bidapest.lol
           </a>{" "}
