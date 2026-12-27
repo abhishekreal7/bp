@@ -992,16 +992,12 @@ export default function Showcase({
         !queuedIdsRef.current.has(item.id),
     );
     if (!unseen.length) return;
-    const fresh = unseen.filter(isFreshItem);
-    const stale = unseen.filter((item) => !isFreshItem(item));
-    if (stale.length) markSeen(stale.map((item) => item.id));
-    if (!fresh.length) return;
     if (reduced) {
-      markSeen(fresh.map((item) => item.id));
+      markSeen(unseen.map((item) => item.id));
       return;
     }
-    const toShow = fresh.slice(0, MAX_INTRO_LISTINGS);
-    const overflow = fresh.slice(MAX_INTRO_LISTINGS);
+    const toShow = unseen.slice(0, MAX_INTRO_LISTINGS);
+    const overflow = unseen.slice(MAX_INTRO_LISTINGS);
     if (overflow.length) markSeen(overflow.map((item) => item.id));
     for (const item of toShow) queuedIdsRef.current.add(item.id);
     setTourQueue((current) => [...current, ...toShow]);
@@ -1040,7 +1036,7 @@ export default function Showcase({
     if (
       tourQueue.length > 0 ||
       bannerFace !== "activity" ||
-      announcementPool.length < 1 ||
+      announcementPool.length < 2 ||
       rotorPaused ||
       checkout ||
       tabHidden
@@ -1052,12 +1048,7 @@ export default function Showcase({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
     const timer = window.setTimeout(() => {
-      if (loopIndex + 1 < announcementPool.length) {
-        setLoopIndex((index) => index + 1);
-      } else {
-        setBannerFace("bid");
-        setLoopIndex(0);
-      }
+      setLoopIndex((index) => (index + 1) % announcementPool.length);
     }, INTRO_SLIDE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1387,14 +1378,6 @@ export default function Showcase({
               <div
                 className="lbAnnounceText lbAnnounceSwap"
                 key={featured.id}
-                onMouseEnter={() => {
-                  rotorHoverRef.current = true;
-                  setRotorPaused(true);
-                }}
-                onMouseLeave={() => {
-                  rotorHoverRef.current = false;
-                  setRotorPaused(rotorFocusRef.current);
-                }}
               >
                 <div className="lbAnnounceHeading">
                   <strong className="lbAnnounceTitle">{featured.name}</strong>
@@ -1428,6 +1411,14 @@ export default function Showcase({
                       target={featured.slug ? undefined : "_blank"}
                       rel={featured.slug ? undefined : "noopener sponsored"}
                       tabIndex={bannerFace === "activity" ? 0 : -1}
+                      onMouseEnter={() => {
+                        rotorHoverRef.current = true;
+                        setRotorPaused(true);
+                      }}
+                      onMouseLeave={() => {
+                        rotorHoverRef.current = false;
+                        setRotorPaused(rotorFocusRef.current);
+                      }}
                     >
                       {featured.slug ? (
                         <>View listing <ArrowRight aria-hidden="true" /></>
