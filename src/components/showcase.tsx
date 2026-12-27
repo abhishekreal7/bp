@@ -1040,7 +1040,7 @@ export default function Showcase({
     if (
       tourQueue.length > 0 ||
       bannerFace !== "activity" ||
-      announcementPool.length < 2 ||
+      announcementPool.length < 1 ||
       rotorPaused ||
       checkout ||
       tabHidden
@@ -1052,7 +1052,12 @@ export default function Showcase({
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (reduced) return;
     const timer = window.setTimeout(() => {
-      setLoopIndex((index) => (index + 1) % announcementPool.length);
+      if (loopIndex + 1 < announcementPool.length) {
+        setLoopIndex((index) => index + 1);
+      } else {
+        setBannerFace("bid");
+        setLoopIndex(0);
+      }
     }, INTRO_SLIDE_MS);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
