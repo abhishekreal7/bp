@@ -47,6 +47,7 @@ import { TagPicker } from "./tag-picker";
 import { splitTags } from "@/lib/shared";
 import { samples } from "@/lib/showcase-samples";
 import type { Rating } from "@/lib/product-reviews";
+import { PLATE_STYLES, isValidPlateStyle, plateCornerImages } from "@/lib/plate-styles";
 import { ClaimCrown } from "./claim-crown";
 import { Checkout } from "./widget";
 import { DAY_MS, listedDateFilter, listedDateWindow } from "@/lib/listed-date";
@@ -504,6 +505,7 @@ export default function Showcase({
   initialSort = "Top bids",
   ratings = {},
   hiddenRatings = [],
+  plateStyles = {},
   latestUpdates = [],
   catalog = [],
 }: {
@@ -518,6 +520,7 @@ export default function Showcase({
   initialSort?: "Top bids" | "Newest" | "Featured";
   ratings?: Record<string, Rating>;
   hiddenRatings?: string[];
+  plateStyles?: Record<string, string>;
   latestUpdates?: SidebarUpdate[];
   catalog?: Array<
     Pick<Product, "slug" | "name" | "tagline" | "logo" | "url" | "cents"> & {
@@ -529,6 +532,34 @@ export default function Showcase({
   >;
 }) {
   const hiddenRatingSet = new Set(hiddenRatings);
+  const rowPlateAttrs = (
+    key: string,
+    rank?: number,
+    isLocalPreview = false,
+    sampleIndex = 0,
+  ): {
+    "data-plate"?: string;
+    style?: Record<string, string>;
+  } => {
+    if (rank !== undefined && rank <= 4) return {};
+    const saved = plateStyles[key];
+    const id =
+      saved && isValidPlateStyle(saved) && saved !== "classic"
+        ? saved
+        : isLocalPreview
+          ? PLATE_STYLES[sampleIndex % PLATE_STYLES.length].id
+          : "classic";
+    if (id === "classic") return {};
+    const opt = PLATE_STYLES.find((s) => s.id === id);
+    if (!opt) return {};
+    return {
+      "data-plate": id,
+      style: {
+        "--plate-corners": plateCornerImages(opt),
+        "--plate-corner-size": `${opt.size}px`,
+      },
+    };
+  };
   const [examples, setExamples] = useState(showExamples);
   type BidTarget = ComponentProps<typeof Checkout>["target"];
   const [target, setTarget] = useState<BidTarget>();
@@ -1559,6 +1590,7 @@ export default function Showcase({
                         id={anchor}
                         value={rank}
                         data-rank={rank}
+                        {...rowPlateAttrs(archived?.slug || site.domain, rank)}
                         className={
                           item.kind === "starter"
                             ? "lbLiveRow lbUnpaidRow"
@@ -1681,6 +1713,7 @@ export default function Showcase({
                       }
                       value={rank}
                       data-rank={rank}
+                      {...rowPlateAttrs(reviewSlug, rank, localPreview, index)}
                       className={demo ? undefined : "lbLiveRow"}
                     >
                       <RankDecoration rank={rank} />

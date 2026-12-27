@@ -653,12 +653,14 @@
 .lbRanking ol li[data-rank]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
   position: relative;
   --base: #59667c;
-  border: 1px solid #6b7688;
+  border: 1px solid #a7b4c8;
   border-radius: 17px;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px),
-    linear-gradient(105deg, #d7dce4 0%, #f4f6fa 18%, #ffffff 42%, #ffffff 62%, #e4e9f0 88%, #d6dce5 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), inset 0 0 0 3px #a0aab9;
+  background: linear-gradient(110deg, #f9fbfe 0%, #ffffff 38%, #ffffff 72%, #f2f6fb 100%);
+  box-shadow:
+    inset 0 0 0 2px #ffffff,
+    inset 0 0 0 3px #d2dbe8,
+    0 2px 4px rgba(30, 58, 138, 0.04),
+    0 8px 20px -4px rgba(30, 58, 138, 0.09);
   transform: none;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, background 150ms ease;
 
@@ -681,14 +683,13 @@
   }
 
   &:is(:hover, :focus-within, :target) {
-    border-color: #546072;
-    background:
-      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
-      linear-gradient(105deg, #dce1e9 0%, #f7f9fc 18%, #ffffff 42%, #ffffff 62%, #e8edf3 88%, #dce2ea 100%);
+    border-color: #8b9bb5;
+    background: linear-gradient(110deg, #fbfdff 0%, #ffffff 38%, #ffffff 72%, #f5f8fc 100%);
     box-shadow:
-      inset 0 0 0 2px rgba(255, 255, 255, 0.9),
-      inset 0 0 0 3px #939faf,
-      0 4px 12px rgba(20, 30, 50, 0.09);
+      inset 0 0 0 2px #ffffff,
+      inset 0 0 0 3px #c1cde0,
+      0 3px 8px rgba(30, 58, 138, 0.06),
+      0 12px 24px -4px rgba(30, 58, 138, 0.12);
     transform: translateY(-1px);
   }
 
@@ -3709,6 +3710,12 @@
   .freeBadgeCompact .freeBadgeGrid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Optional engraved silver corner engraving override (ranks #5+ chosen in /manage). */
+.lbRanking ol li[data-rank][data-plate]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"])::before {
+  background-size: var(--plate-corner-size, 40px) var(--plate-corner-size, 40px);
+  background-image: var(--plate-corners);
 }
 
 /* Compact tier-colored rank pill inside the announcement banner */
