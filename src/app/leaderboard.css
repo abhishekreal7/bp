@@ -592,11 +592,11 @@
 }
 
 .lbRanking li[data-rank="1"]+li[data-rank="2"] {
-  margin-top: 18px;
+  margin-top: 26px;
 }
 
 .lbRanking li[data-rank="2"]+li[data-rank="3"] {
-  margin-top: 18px;
+  margin-top: 28px;
 }
 
 .lbRanking ol li[data-rank="4"] {
@@ -610,15 +610,15 @@
 }
 
 .lbRanking li+li[data-rank="4"] {
-  margin-top: 18px;
+  margin-top: 28px;
 }
 
 .lbRanking li[data-rank="3"]+li[data-rank="4"] {
-  margin-top: 24px;
+  margin-top: 34px;
 }
 
 .lbRanking li[data-rank="4"]+li {
-  margin-block-start: 28px;
+  margin-block-start: 32px;
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
@@ -637,7 +637,7 @@
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"])+li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
-  margin-block-start: 18px;
+  margin-block-start: 22px;
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]):is(:hover, :focus-within, :target) {
@@ -688,7 +688,7 @@
   }
 
   &+& {
-    margin-block-start: 18px;
+    margin-block-start: 22px;
   }
 
   & .lbRank {
@@ -795,7 +795,7 @@
 }
 
 .lbRanking[data-local-preview] li[data-rank="4"]+li[data-rank="5"] {
-  margin-block-start: 28px;
+  margin-block-start: 32px;
 }
 
 .lbSilverScroll {
