@@ -1,6 +1,5 @@
 "use client";
 import { TagPicker } from "./tag-picker";
-import { BannerPicker } from "./banner-picker";
 import { useState, useEffect, useRef } from "react";
 import {
   type Auction,
@@ -394,7 +393,6 @@ export function Checkout({
     email: "",
     url: "",
     category: "",
-    bannerStyle: "default",
     description: "",
     tagline: "",
     logo: "",
@@ -480,10 +478,6 @@ export function Checkout({
     targetSlug: target?.slug,
     targetStarterDomain: target?.starterDomain,
     category: data.category.trim() || undefined,
-    bannerStyle:
-      data.bannerStyle && data.bannerStyle !== "default"
-        ? data.bannerStyle
-        : undefined,
     description: data.description.trim() || undefined,
     tagline: a.showcase ? data.tagline : undefined,
     logo: a.showcase ? data.logo.trim() || undefined : undefined,
@@ -830,12 +824,6 @@ export function Checkout({
               </label>
             )}
             <TagPicker value={data.category} onChange={category => set({ ...data, category })} />
-            {a.showcase && (
-              <BannerPicker
-                value={data.bannerStyle}
-                onChange={(bannerStyle) => set({ ...data, bannerStyle })}
-              />
-            )}
             <label>
               Description
               <textarea

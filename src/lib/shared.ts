@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { BANNER_STYLE_IDS } from "./banner-styles";
 export const kinds = [
   "SaaS Directory",
   "Newsletter",
@@ -93,7 +92,6 @@ export const bidInput = z.object({
   url: website,
   ...creative.partial().shape,
   category: listingTags.optional(),
-  bannerStyle: z.enum(BANNER_STYLE_IDS).optional(),
   description: z.string().trim().min(1).max(1600).optional(),
   buy: z.boolean(),
   cents: amount,

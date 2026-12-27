@@ -14,7 +14,7 @@ const paidFeatures = [
   "Permanent public product profile page (/p/your-product)",
   "Ranked placement on the live Bidapest leaderboard",
   "Outbound website click tracking",
-  "Custom banner preset & optional “Built with” tech stack card",
+  "Optional “Built with” tech stack card",
   "Founder update slot in the Founder Newsletter & Monday digest",
   "No recurring subscription — one-time payment only",
 ];

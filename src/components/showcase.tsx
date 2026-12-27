@@ -47,7 +47,6 @@ import { TagPicker } from "./tag-picker";
 import { splitTags } from "@/lib/shared";
 import { samples } from "@/lib/showcase-samples";
 import type { Rating } from "@/lib/product-reviews";
-import { SAMPLE_BANNER_POOL, isValidBannerStyle } from "@/lib/banner-styles";
 import { ClaimCrown } from "./claim-crown";
 import { Checkout } from "./widget";
 import { DAY_MS, listedDateFilter, listedDateWindow } from "@/lib/listed-date";
@@ -505,7 +504,6 @@ export default function Showcase({
   initialSort = "Top bids",
   ratings = {},
   hiddenRatings = [],
-  bannerStyles = {},
   latestUpdates = [],
   catalog = [],
 }: {
@@ -520,7 +518,6 @@ export default function Showcase({
   initialSort?: "Top bids" | "Newest" | "Featured";
   ratings?: Record<string, Rating>;
   hiddenRatings?: string[];
-  bannerStyles?: Record<string, string>;
   latestUpdates?: SidebarUpdate[];
   catalog?: Array<
     Pick<Product, "slug" | "name" | "tagline" | "logo" | "url" | "cents"> & {
@@ -532,20 +529,6 @@ export default function Showcase({
   >;
 }) {
   const hiddenRatingSet = new Set(hiddenRatings);
-  const rowBanner = (
-    key: string,
-    rank?: number,
-    isLocalPreview = false,
-    sampleIndex = 0,
-  ) => {
-    if (rank !== undefined && rank <= 4) return undefined;
-    const saved = bannerStyles[key];
-    if (saved && saved !== "default" && isValidBannerStyle(saved)) return saved;
-    if (isLocalPreview) {
-      return SAMPLE_BANNER_POOL[sampleIndex % SAMPLE_BANNER_POOL.length];
-    }
-    return undefined;
-  };
   const [examples, setExamples] = useState(showExamples);
   type BidTarget = ComponentProps<typeof Checkout>["target"];
   const [target, setTarget] = useState<BidTarget>();
@@ -1576,7 +1559,6 @@ export default function Showcase({
                         id={anchor}
                         value={rank}
                         data-rank={rank}
-                        data-banner={rowBanner(archived?.slug || site.domain, rank)}
                         className={
                           item.kind === "starter"
                             ? "lbLiveRow lbUnpaidRow"
@@ -1699,7 +1681,6 @@ export default function Showcase({
                       }
                       value={rank}
                       data-rank={rank}
-                      data-banner={rowBanner(reviewSlug, rank, localPreview, index)}
                       className={demo ? undefined : "lbLiveRow"}
                     >
                       <RankDecoration rank={rank} />

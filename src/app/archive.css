@@ -2286,63 +2286,6 @@
   }
 }
 
-/* Subtle curated banner wash on public product hero */
-.archive .archiveHero[data-banner="peach"] {
-  background: linear-gradient(100deg, #ffffff 0%, #ffffff 30%, #ffebd2 70%, #ffd4a8 100%);
-  border-color: #f2d3b1;
-}
-
-.archive .archiveHero[data-banner="mist"] {
-  background: linear-gradient(100deg, #ffffff 0%, #ffffff 30%, #edf2f8 70%, #dae3ef 100%);
-  border-color: #d1dce9;
-}
-
-.archive .archiveHero[data-banner="sky"] {
-  background: linear-gradient(100deg, #ffffff 0%, #ffffff 30%, #e6f0ff 70%, #cde0ff 100%);
-  border-color: #c4d8f5;
-}
-
-.archive .archiveHero[data-banner="sand"] {
-  background: linear-gradient(100deg, #ffffff 0%, #ffffff 30%, #f6efe0 70%, #e9dabf 100%);
-  border-color: #e0d2b6;
-}
-
-.archive .archiveHero[data-banner="sage"] {
-  background: linear-gradient(100deg, #ffffff 0%, #ffffff 30%, #e4f6ec 70%, #c7ead6 100%);
-  border-color: #bfdfc9;
-}
-
-.archive .archiveHero[data-banner="dots"] {
-  background-color: #fafbfd;
-  background-image: radial-gradient(#d5dce8 1px, transparent 1px);
-  background-size: 12px 12px;
-  border-color: #dde3ee;
-}
-
-.archive .archiveHero[data-banner="lavender"] {
-  background: linear-gradient(100deg, #ffffff 0%, #ffffff 30%, #efe9ff 70%, #ddd0ff 100%);
-  border-color: #d5c7f5;
-}
-
-.archive .archiveHero[data-banner="grid"] {
-  background-color: #fafcff;
-  background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 16px 16px;
-  border-color: #d9e3f0;
-}
-
-.archive .archiveHero[data-banner="linen"] {
-  background-color: #fbfcfa;
-  background-image: repeating-linear-gradient(-45deg,
-      rgba(100, 116, 139, 0.055) 0,
-      rgba(100, 116, 139, 0.055) 1px,
-      transparent 1px,
-      transparent 7px);
-  border-color: #dfe3db;
-}
-
 /* Clean "Built with" tech stack card on public product pages */
 .archive .techStackCard {
   margin: 18px 0 22px;

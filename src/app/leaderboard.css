@@ -654,13 +654,13 @@
   position: relative;
   --base: #59667c;
   border: 1px solid #737e90;
-  border-radius: 9px;
+  border-radius: 17px;
   background: linear-gradient(105deg, #f3f5f8, #ffffff 18%, #ffffff 74%, #f5f7fa);
   box-shadow: inset 0 0 0 2px #fefeff, inset 0 0 0 3px #bec5cf;
   transform: none;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, background 150ms ease;
 
-  /* Soft tapered metallic silver corner brackets matching #4's exact color grading. */
+  /* Soft tapered metallic silver corner brackets curving smoothly along the 17px radius (matching #2). */
   &::before {
     content: "";
     position: absolute;
@@ -668,13 +668,13 @@
     pointer-events: none;
     z-index: 2;
     background-repeat: no-repeat;
-    background-size: 26px 26px;
+    background-size: 36px 36px;
     background-position: top left, top right, bottom left, bottom right;
     background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1.5 24.5C1.5 19 1.5 13 1.5 10Q1.5 1.5 10 1.5C13 1.5 19 1.5 24.5 1.5Q17 3 10 4Q4 4 4 10Q3 17 1.5 24.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 1 26 0)'%3E%3Cpath d='M1.5 24.5C1.5 19 1.5 13 1.5 10Q1.5 1.5 10 1.5C13 1.5 19 1.5 24.5 1.5Q17 3 10 4Q4 4 4 10Q3 17 1.5 24.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(1 0 0 -1 0 26)'%3E%3Cpath d='M1.5 24.5C1.5 19 1.5 13 1.5 10Q1.5 1.5 10 1.5C13 1.5 19 1.5 24.5 1.5Q17 3 10 4Q4 4 4 10Q3 17 1.5 24.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 -1 26 26)'%3E%3Cpath d='M1.5 24.5C1.5 19 1.5 13 1.5 10Q1.5 1.5 10 1.5C13 1.5 19 1.5 24.5 1.5Q17 3 10 4Q4 4 4 10Q3 17 1.5 24.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 1 36 0)'%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(1 0 0 -1 0 36)'%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 -1 36 36)'%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
   }
 
   &:is(:hover, :focus-within, :target) {
@@ -3704,21 +3704,6 @@
   .freeBadgeCompact .freeBadgeGrid {
     grid-template-columns: 1fr;
   }
-}
-
-/* Rank #5+ leaderboard rows match #4's exact silver plate color grading with soft 4-corner brackets. */
-.lbRanking ol>li[data-banner]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]) {
-  position: relative;
-  border-color: #737e90;
-  background-color: #f8f9fb;
-  background-image: linear-gradient(105deg, #f3f5f8, #ffffff 18%, #ffffff 74%, #f5f7fa);
-  background-size: auto;
-}
-
-.lbRanking ol>li[data-banner]:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]):not([data-rank="4"]):is(:hover, :focus-within, :target) {
-  border-color: #5c677a;
-  background-color: #fafbfc;
-  background-image: linear-gradient(105deg, #f5f7fa, #ffffff 18%, #ffffff 74%, #f7f9fc);
 }
 
 /* Compact tier-colored rank pill inside the announcement banner */

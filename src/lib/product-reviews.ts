@@ -62,48 +62,22 @@ export async function ratingsHidden(product: string): Promise<boolean> {
   return Boolean(row?.hide_ratings);
 }
 
-export async function bannerStylesFor(
-  products: string[],
-): Promise<Record<string, string>> {
-  if (!products.length) return {};
-  const rows = await db<{ product: string; banner_style: string }[]>`
-    select product, banner_style from product_settings
-    where product in ${db(products)} and banner_style is not null`;
-  return Object.fromEntries(rows.map((r) => [r.product, r.banner_style]));
-}
-
 export async function productSettingsFor(
   products: string[],
-): Promise<{ hiddenRatings: Set<string>; bannerStyles: Record<string, string> }> {
-  if (!products.length) return { hiddenRatings: new Set(), bannerStyles: {} };
-  const rows = await db<
-    { product: string; hide_ratings: boolean; banner_style: string | null }[]
-  >`
-    select product, hide_ratings, banner_style from product_settings
-    where product in ${db(products)} and (hide_ratings = true or banner_style is not null)`;
-  const hiddenRatings = new Set<string>();
-  const bannerStyles: Record<string, string> = {};
-  for (const r of rows) {
-    if (r.hide_ratings) hiddenRatings.add(r.product);
-    if (r.banner_style) bannerStyles[r.product] = r.banner_style;
-  }
-  return { hiddenRatings, bannerStyles };
-}
-
-export async function bannerStyleFor(product: string): Promise<string | null> {
-  const [row] = await db<{ banner_style: string | null }[]>`
-    select banner_style from product_settings where product = ${product}`;
-  return row?.banner_style ?? null;
+): Promise<{ hiddenRatings: Set<string> }> {
+  if (!products.length) return { hiddenRatings: new Set() };
+  const rows = await db<{ product: string; hide_ratings: boolean }[]>`
+    select product, hide_ratings from product_settings
+    where product in ${db(products)} and hide_ratings = true`;
+  return { hiddenRatings: new Set(rows.map((r) => r.product)) };
 }
 
 export async function productPageSettings(
   product: string,
-): Promise<{ bannerStyle: string | null; techStack: string | null }> {
-  const [row] = await db<
-    { banner_style: string | null; tech_stack: string | null }[]
-  >`select banner_style, tech_stack from product_settings where product = ${product}`;
+): Promise<{ techStack: string | null }> {
+  const [row] = await db<{ tech_stack: string | null }[]>`
+    select tech_stack from product_settings where product = ${product}`;
   return {
-    bannerStyle: row?.banner_style ?? null,
     techStack: row?.tech_stack ?? null,
   };
 }

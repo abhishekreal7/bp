@@ -20,7 +20,6 @@ import {
   productPageSettings,
   standaloneProduct,
 } from "@/lib/product-reviews";
-import { SAMPLE_BANNER_POOL } from "@/lib/banner-styles";
 import {
   parseTechStack,
   sampleTechStack,
@@ -141,9 +140,8 @@ export default async function Page({ params }: Props) {
     const [clickMap, settings, related] = await Promise.all([
       site.example ? Promise.resolve({}) : featuredClickCounts().catch(() => ({})),
       site.example
-        ? Promise.resolve({ bannerStyle: null, techStack: null })
+        ? Promise.resolve({ techStack: null })
         : productPageSettings(slug).catch(() => ({
-            bannerStyle: null,
             techStack: null,
           })),
       directory(slug).catch(() => []),
@@ -151,11 +149,6 @@ export default async function Page({ params }: Props) {
     const clicks = site.example
       ? site.clicks
       : (clickMap as Record<string, number>)[site.domain] ?? 0;
-    const banner = site.example
-      ? SAMPLE_BANNER_POOL[site.sampleIndex % SAMPLE_BANNER_POOL.length]
-      : settings.bannerStyle && settings.bannerStyle !== "default"
-        ? settings.bannerStyle
-        : undefined;
     const stack = site.example
       ? sampleTechStack(site.sampleIndex)
       : parseTechStack(settings.techStack);
@@ -199,7 +192,7 @@ export default async function Page({ params }: Props) {
           />
         )}
         <article>
-          <section className="lbChampion archiveHero" data-banner={banner}>
+          <section className="lbChampion archiveHero">
             <div className="lbTop">
               <div className="lbSpotlightBadges">
                 {splitTags(site.category).map(tag => (
@@ -368,11 +361,9 @@ export default async function Page({ params }: Props) {
   const [related, settings] = await Promise.all([
     directory(p.slug),
     productPageSettings(p.slug).catch(() => ({
-      bannerStyle: null,
       techStack: null,
     })),
   ]);
-  const bannerStyle = settings.bannerStyle;
   const stack = parseTechStack(settings.techStack);
   const schema = {
     "@context": "https://schema.org",
@@ -400,12 +391,7 @@ export default async function Page({ params }: Props) {
         }}
       />
       <article>
-        <section
-          className="lbChampion archiveHero"
-          data-banner={
-            bannerStyle && bannerStyle !== "default" ? bannerStyle : undefined
-          }
-        >
+        <section className="lbChampion archiveHero">
           <div className="lbTop">
             <div className="lbSpotlightBadges">
               {splitTags(p.category).map(tag => <span className="categoryBadge" key={tag}>{tag}</span>)}
