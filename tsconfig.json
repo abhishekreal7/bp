@@ -32,6 +32,8 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts",
+    ".next-turbo/types/**/*.ts",
+    ".next-webpack/types/**/*.ts",
     "next-env.d.ts",
     ".prod/types/**/*.ts"
   ],

@@ -1,9 +1,11 @@
 "use client";
+import { Pagination } from "./pagination";
 import { useState, useEffect, useRef, type ComponentProps } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
   ChevronDown,
+  CalendarDays,
   Crown,
   Gavel,
   MousePointerClick,
@@ -48,6 +50,16 @@ import type { Rating } from "@/lib/product-reviews";
 import { SAMPLE_BANNER_POOL, isValidBannerStyle } from "@/lib/banner-styles";
 import { ClaimCrown } from "./claim-crown";
 import { Checkout } from "./widget";
+import { DAY_MS, listedDateFilter, listedDateWindow } from "@/lib/listed-date";
+
+const launchListingDomains = new Set(["buyerwatch.co", "ikerala.in", "soluto.in", "deadtechguy.fun"]);
+
+function NewListingBadge({ listed, now }: { listed: string; now: number }) {
+  const age = now - Date.parse(listed);
+  if (!(age >= 0 && age < 2 * DAY_MS)) return null;
+  return <span className="lbNewListing" title="Listed in the last 48 hours"><Sparkles aria-hidden="true" />New</span>;
+}
+
 const price = (c: number) =>
   "$" +
   (c / 100).toLocaleString("en-US", {
@@ -57,19 +69,6 @@ const price = (c: number) =>
 const oneTimePaymentNote = "Pay once • No subscription";
 const previewPaymentNote = "No payment in preview";
 const PAGE_SIZE = 100;
-function pageWindow(current: number, total: number): Array<number | "ellipsis"> {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-  const pages: Array<number | "ellipsis"> = [1];
-  const start = Math.max(2, current - 2);
-  const end = Math.min(total - 1, current + 2);
-  if (start > 2) pages.push("ellipsis");
-  for (let p = start; p <= end; p++) pages.push(p);
-  if (end < total - 1) pages.push("ellipsis");
-  pages.push(total);
-  return pages;
-}
 function productDomain(url: string | null) {
   return url ? new URL(url).hostname.replace(/^www\./, "") : "";
 }
@@ -170,11 +169,12 @@ function ListingMeta({ slug, rating, hideRating = false, category, example }: {
   category: string;
   example?: boolean;
 }) {
-  const score = rating?.count ? rating.average.toFixed(1) + " (" + rating.count + ")" : "No ratings";
-  const stars = <><Star aria-hidden="true" fill={rating?.count ? "#ffbf35" : "none"} />{score}</>;
+  const hasRatings = Boolean(rating?.count);
+  const score = hasRatings ? rating!.average.toFixed(1) + " (" + rating!.count + ")" : "";
+  const stars = <><Star aria-hidden="true" fill="#ffbf35" />{score}</>;
   return (
     <span className="lbListingMeta">
-      {!hideRating && (slug ? (
+      {!hideRating && hasRatings && (slug ? (
         <a className="lbScore" href={"/p/" + slug + "#reviews"} aria-label={score + " · View reviews for " + slug}>
           {stars}
         </a>
@@ -501,6 +501,7 @@ export default function Showcase({
   showLocalPreview = false,
   initialQuery = "",
   initialCategory = "",
+  initialListed = "",
   initialSort = "Top bids",
   ratings = {},
   hiddenRatings = [],
@@ -515,6 +516,7 @@ export default function Showcase({
   showLocalPreview?: boolean;
   initialQuery?: string;
   initialCategory?: string;
+  initialListed?: string;
   initialSort?: "Top bids" | "Newest" | "Featured";
   ratings?: Record<string, Rating>;
   hiddenRatings?: string[];
@@ -610,6 +612,7 @@ export default function Showcase({
   } | null>(null);
   const [query, search] = useState(initialQuery),
     [category, choose] = useState(initialCategory),
+    [listedFilter, setListedFilter] = useState(initialListed),
     [mode, sort] = useState<string>(initialSort);
   const [pending, notice] = useState("");
   useEffect(() => {
@@ -653,7 +656,7 @@ export default function Showcase({
     const trimmed = qText.trim();
     const offset = Math.max(0, (targetPage - 1) * pageSize);
     const isDefault =
-      offset === 0 && !trimmed && !cat && sortMode !== "Newest";
+      offset === 0 && !trimmed && !cat && !listedFilter && sortMode !== "Newest";
     if (isDefault) return "/api/showcase";
     const params = new URLSearchParams({
       limit: String(pageSize),
@@ -662,6 +665,7 @@ export default function Showcase({
     });
     if (trimmed) params.set("q", trimmed);
     if (cat) params.set("category", cat);
+    if (listedFilter) params.set("listed", listedFilter);
     return "/api/showcase?" + params.toString();
   }
   function syncUrlPage(targetPage: number) {
@@ -669,6 +673,8 @@ export default function Showcase({
     const url = new URL(window.location.href);
     if (targetPage <= 1) url.searchParams.delete("page");
     else url.searchParams.set("page", String(targetPage));
+    if (listedFilter) url.searchParams.set("listed", listedFilter);
+    else url.searchParams.delete("listed");
     window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }
   async function refresh() {
@@ -708,7 +714,7 @@ export default function Showcase({
     }
   }
   useEffect(() => {
-    if (demo || setupPending || mode === "Featured") return;
+    if (demo || setupPending) return;
     if (!didFilterMount.current) {
       didFilterMount.current = true;
       return;
@@ -734,7 +740,7 @@ export default function Showcase({
     }, 220);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, category, mode, demo, setupPending]);
+  }, [query, category, listedFilter, mode, demo, setupPending]);
   const { now, online } = useLive(
     refresh,
     a.slot_id,
@@ -742,6 +748,9 @@ export default function Showcase({
     !setupPending,
     streamUpdates,
   );
+  const dateWindow = listedDateWindow(listedFilter, now);
+  const today = new Date(now).toISOString().slice(0, 10);
+  const customDate = /^\d/.test(listedFilter);
   async function trackFeatured(domain: string) {
     try {
       const response = await fetch(
@@ -815,7 +824,7 @@ export default function Showcase({
       : p.category || meta.get(p.slug)?.category || "Project",
     listed: demo
       ? p.created_at
-      : (meta.get(p.slug)?.listed ?? p.listed_at ?? p.created_at),
+      : (p.listed_at ?? meta.get(p.slug)?.listed ?? p.created_at),
   }));
   const paidDomains = new Set(
     leaders.map((product) => productDomain(product.url)),
@@ -843,7 +852,7 @@ export default function Showcase({
     ...product,
     domain: productDomain(product.url),
   }));
-  const localPreview = !demo && showLocalPreview
+  const localPreview = !demo && showLocalPreview && !dateWindow
     ? exampleProducts.map((p, index) => ({
       p: { ...p, cents: listingMinimumCents },
       index,
@@ -893,7 +902,7 @@ export default function Showcase({
         left.key.localeCompare(right.key),
     )
     .map((item, index) => ({ ...item, rank: currentOffset + index + 1 }));
-  const browsing = !!(query.trim() || category || mode !== "Top bids");
+  const browsing = !!(query.trim() || category || listedFilter || mode !== "Top bids");
   const showReliableRank = isFirstPage && !browsing;
   const top = ranked[0];
   const rankByKey = new Map<string, number>();
@@ -1126,8 +1135,10 @@ export default function Showcase({
       }))),
   ].filter((item) => {
     const product = "site" in item ? item.site : item.p;
+    const listedAt = Date.parse(item.listed);
     return (
       (mode !== "Featured" || featuredDomains.has(item.domain)) &&
+      (!dateWindow || (listedAt >= dateWindow.start && listedAt < dateWindow.end)) &&
       (!category || splitTags(item.category).includes(category)) &&
       [product.name, product.tagline, item.category, product.url]
         .join(" ")
@@ -1140,6 +1151,7 @@ export default function Showcase({
   function reset() {
     search("");
     choose("");
+    setListedFilter("");
     sort("Top bids");
   }
   const offer = demo
@@ -1260,13 +1272,24 @@ export default function Showcase({
               </div>
               <div className="lbClaimHeading">
                 <h1 id="claim-heading">Put your product <em>on top.</em></h1>
-                <p>List from {money(listingMinimumCents)}. Higher bids rank first. Older listings win ties.</p>
-                <div className="lbClaimPreview" aria-label="Listing preview">
-                  <Crown aria-hidden="true" />
-                  <strong>{previewDomain || "Your product"}</strong>
-                  {claimCategory && <span>{claimCategory}</span>}
-                  <small>Preview</small>
-                </div>
+                <p>Get your product in front of new people. Listings start at {money(listingMinimumCents)}.</p>
+                {(() => {
+                  const estRank =
+                    ranked.filter((item) => item.cents >= claimCents).length + 1;
+                  return (
+                    <div
+                      className="lbClaimPreview"
+                      data-rank-top={estRank === 1 ? "true" : undefined}
+                      aria-label={`Listing preview at rank ${estRank}`}
+                    >
+                      <Crown aria-hidden="true" />
+                      <b className="lbClaimRankNum">#{estRank}</b>
+                      <i className="lbClaimDot" aria-hidden="true" />
+                      <strong>{previewDomain || "Your product"}</strong>
+                      {claimCategory && <span>{claimCategory}</span>}
+                    </div>
+                  );
+                })()}
               </div>
               <div className="lbClaimControls">
                 <label className="lbClaimUrl">
@@ -1431,11 +1454,9 @@ export default function Showcase({
             <span className="lbRecentEvent" aria-live="polite">
               <a href={"/p/" + recentActivity.slug}>{recentActivity.name}</a>{" "}
               {recentActivity.spotlight ? "took the paid spotlight for" : "bid"}{" "}
-              <strong>{money(recentActivity.cents)}</strong>
+              <strong>{money(recentActivity.cents)}</strong>{" "}
+              <time dateTime={recentActivity.at}>{listedAgo(recentActivity.at, now)}</time>
             </span>
-            <time dateTime={recentActivity.at}>
-              {listedAgo(recentActivity.at, now)}
-            </time>
           </div>
         )}
         <div className="lbLayout">
@@ -1490,11 +1511,39 @@ export default function Showcase({
                     <option key={c}>{c}</option>
                   ))}
                 </select>
+                <div className="lbListedFilter">
+                  <CalendarDays aria-hidden="true" />
+                  <select
+                    aria-label="Listing date"
+                    title="Listing dates use UTC"
+                    value={customDate ? "custom" : listedFilter}
+                    onChange={(e) => setListedFilter(e.target.value === "custom" ? today : e.target.value)}
+                  >
+                    <option value="">All time</option>
+                    <option value="today">Today</option>
+                    <option value="week">Last 7 days</option>
+                    <option value="custom">Pick a date</option>
+                  </select>
+                </div>
+                {customDate && (
+                  <input
+                    type="date"
+                    className="lbListedDate"
+                    aria-label="Specific listing date (UTC)"
+                    max={today}
+                    value={listedFilter}
+                    onChange={(e) => {
+                      const selected = listedDateFilter(e.target.value);
+                      if (selected && selected <= today) setListedFilter(selected);
+                    }}
+                  />
+                )}
               </div>
               <ol>
                 {listings.map((item) => {
                   if ("site" in item) {
                     const { site } = item;
+                    const rank = dateWindow ? undefined : item.rank;
                     const archived = item.kind === "archive" ? item.site : null;
                     const placementTarget =
                       item.kind === "starter"
@@ -1525,18 +1574,18 @@ export default function Showcase({
                       <li
                         key={archived?.slug ?? site.domain}
                         id={anchor}
-                        value={item.rank}
-                        data-rank={item.rank}
-                        data-banner={rowBanner(archived?.slug || site.domain, item.rank)}
+                        value={rank}
+                        data-rank={rank}
+                        data-banner={rowBanner(archived?.slug || site.domain, rank)}
                         className={
                           item.kind === "starter"
                             ? "lbLiveRow lbUnpaidRow"
                             : "lbLiveRow lbDirectoryRow"
                         }
                       >
-                        <RankDecoration rank={item.rank} />
+                        <RankDecoration rank={rank} />
                         <div className="lbListing">
-                          <Rank rank={item.rank} />
+                          <Rank rank={rank} />
                           <span className="lbProduct">
                             <span className="lbMark">
                               <Avatar product={site} />
@@ -1545,7 +1594,10 @@ export default function Showcase({
                               <a className="lbListingTarget" {...destination}>
                                 <span className="lbProductTitle">
                                   <b>{site.name}</b>
-                                  {archived?.early_backer && <EarlyBackerBadge />}
+                                  <NewListingBadge listed={site.listed} now={now} />
+                                  {(archived?.early_backer || launchListingDomains.has(site.domain)) && (
+                                    <EarlyBackerBadge launchListing={launchListingDomains.has(site.domain)} />
+                                  )}
                                 </span>
                                 <RowLine
                                   tagline={site.tagline}
@@ -1574,7 +1626,7 @@ export default function Showcase({
                         <div className="lbRowActions">
                           {placementTarget ? (
                             <RowBid
-                              rank={item.rank}
+                              rank={rank}
                               cents={placementTarget.minimum}
                               aria-label={`Outbid ${placementTarget.name} for ${money(placementTarget.minimum)}`}
                               disabled={claimDisabled}
@@ -1590,7 +1642,8 @@ export default function Showcase({
                       </li>
                     );
                   }
-                  const { p, index, category, key, listed, domain, rank, localPreview } = item;
+                  const { p, index, category, key, listed, domain, localPreview } = item;
+                  const rank = dateWindow ? undefined : item.rank;
                   const clicks = demo || localPreview
                     ? samples[index][7]
                     : (p.clicks ?? meta.get(p.slug)?.clicks);
@@ -1599,7 +1652,10 @@ export default function Showcase({
                     <>
                       <span className="lbProductTitle">
                         <b>{p.name}</b>
-                        {p.earlyBacker && <EarlyBackerBadge />}
+                        {!demo && !localPreview && <NewListingBadge listed={listed} now={now} />}
+                        {!demo && !localPreview && (p.earlyBacker || launchListingDomains.has(domain)) && (
+                          <EarlyBackerBadge launchListing={launchListingDomains.has(domain)} />
+                        )}
                       </span>
                       <RowLine
                         tagline={p.tagline}
@@ -1674,55 +1730,16 @@ export default function Showcase({
                 })}
               </ol>
               {!demo && !setupPending && mode !== "Featured" && totalPages > 1 && (
-                <nav className="lbPagination" aria-label="Leaderboard pages">
-                  <span className="lbPageSummary">
-                    Showing {(currentOffset + 1).toLocaleString("en-US")}–
-                    {(currentOffset + leaders.length).toLocaleString("en-US")} of{" "}
-                    {totalLeaders.toLocaleString("en-US")}
-                  </span>
-                  <div className="lbPageControls">
-                    <button
-                      type="button"
-                      className="lbPageBtn"
-                      disabled={page <= 1 || loadingPage}
-                      onClick={() => void goToPage(page - 1)}
-                    >
-                      ← Prev
-                    </button>
-                    {pageWindow(page, totalPages).map((entry, idx) =>
-                      entry === "ellipsis" ? (
-                        <span
-                          className="lbPageGap"
-                          aria-hidden="true"
-                          key={`gap-${idx}`}
-                        >
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={entry}
-                          type="button"
-                          className={
-                            entry === page ? "lbPageBtn lbPageActive" : "lbPageBtn"
-                          }
-                          aria-current={entry === page ? "page" : undefined}
-                          disabled={loadingPage}
-                          onClick={() => void goToPage(entry)}
-                        >
-                          {entry.toLocaleString("en-US")}
-                        </button>
-                      ),
-                    )}
-                    <button
-                      type="button"
-                      className="lbPageBtn"
-                      disabled={page >= totalPages || loadingPage}
-                      onClick={() => void goToPage(page + 1)}
-                    >
-                      Next →
-                    </button>
-                  </div>
-                </nav>
+                <Pagination
+                  label="Leaderboard pages"
+                  page={page}
+                  totalPages={totalPages}
+                  offset={currentOffset}
+                  count={leaders.length}
+                  total={totalLeaders}
+                  loadingPage={loadingPage}
+                  goToPage={goToPage}
+                />
               )}
               {!listings.length && browsing && (
                 <div className="lbEmpty">
@@ -1748,47 +1765,18 @@ export default function Showcase({
           <div role="complementary" className="lbSide">
             <section className="lbGuide">
               <div className="lbArt" aria-hidden="true">
-                <div>
-                  <Crown />
-                </div>
+                <div><Crown /></div>
                 <span>2</span>
                 <span>1</span>
                 <span>3</span>
               </div>
-              <h2>
-                How to get featured
-              </h2>
-              <p>
-                List your product for {money(listingMinimumCents)}. To move ahead of a
-                specific listing, bid at least {money(rankIncrement)} more than it.
-              </p>
-              <ul>
-                <li>
-                  <Pin />
-                  Permanent product listing
-                </li>
-                <li>
-                  <Link2 />
-                  Public product page with a link to your site
-                </li>
-                <li>
-                  <MousePointerClick />
-                  Live click tracking
-                </li>
-                <li>
-                  <Newspaper />
-                  Write a founder update for the weekly newsletter
-                </li>
-                {!demo && (board.earlyBackersRemaining ?? 0) > 0 && (
-                  <li>
-                    <EarlyBackerBadge />
-                    <span>Permanent for the first 10 paid listings</span>
-                  </li>
-                )}
-              </ul>
+              <div className="lbGuideHeading">
+                <h2>Get featured</h2>
+                <p>Premium banners for the top four.</p>
+              </div>
               {!demo && boardBid}
               {!demo && (
-                <p style={{ marginTop: 10, fontSize: 12, textAlign: "center" }}>
+                <p className="lbGuideFree">
                   <button
                     type="button"
                     className="underline lbFreeLink"
@@ -1798,6 +1786,30 @@ export default function Showcase({
                   </button>
                 </p>
               )}
+              <ul>
+                <li>
+                  <Pin />
+                  Permanent product listing
+                </li>
+                <li>
+                  <Link2 />
+                  Product page with a backlink
+                </li>
+                <li>
+                  <MousePointerClick />
+                  Live click tracking
+                </li>
+                <li>
+                  <Newspaper />
+                  Founder newsletter updates
+                </li>
+                {!demo && (board.earlyBackersRemaining ?? 0) > 0 && (
+                  <li>
+                    <EarlyBackerBadge />
+                    <span>Permanent for the first 10 paid listings</span>
+                  </li>
+                )}
+              </ul>
             </section>
             {!demo && (() => {
               const liveBidUpdates: SidebarUpdate[] = events.slice(0, 2).map((ev) => ({
@@ -1871,7 +1883,7 @@ export default function Showcase({
               <p>
                 {demo
                   ? "These fictional products, bids and clicks show how the board fills up. Switch to the live board to see actual entries."
-                  : "Each product keeps its best bid. Outbid products stay in the directory and keep their profile links."}
+                  : `Bid at least ${money(rankIncrement)} more to move ahead of a listing. Older listings win ties. Each product keeps its best bid and its directory page.`}
               </p>
             </section>
             {!demo && <NewsletterSignup />}
@@ -1905,7 +1917,7 @@ export default function Showcase({
           <FreeBadgeForm
             compact
             snippet={badgeSnippet("https://bidapest.lol/")}
-            turnstileKey={process.env.NEXT_PUBLIC_TURNSTILE_KEY || undefined}
+            turnstileKey={a.turnstileKey}
           />
         </Modal>
       )}
@@ -1947,6 +1959,7 @@ export default function Showcase({
               : undefined
           }
           startingBid={claimDraft?.cents}
+          existingBids={ranked.map((item) => item.cents)}
           previewOnly={demo}
           target={target}
           key={a.id}

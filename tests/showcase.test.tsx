@@ -6,6 +6,7 @@ import { it, vi, expect } from "vitest";
 import Showcase from "@/components/showcase";
 import { kinds, themes, type Auction } from "@/lib/shared";
 import { randomUUID } from "node:crypto";
+import { DAY_MS, listedDateFilter, listedDateWindow } from "@/lib/listed-date";
 const now = Date.now();
 const a: Auction = {
   name: "Bid to Showcase",
@@ -50,6 +51,7 @@ it("links live listings to their websites through click tracking and keeps archi
     name: "BuyerWatch",
     url: "https://www.buyerwatch.co/",
     cents: 500,
+    listed_at: new Date(now - 2 * DAY_MS).toISOString(),
   };
   const archive = {
     ...leader,
@@ -80,10 +82,15 @@ it("links live listings to their websites through click tracking and keeps archi
   expect(ranked[0]?.querySelector(".lbListingTarget")?.getAttribute("target")).toBe("_blank");
   expect(host.querySelector(".lbRowDetails")).toBeNull();
   expect(ranked[1]?.querySelector(".lbPrice")?.textContent).toBe("$5");
+  expect(ranked[0]?.querySelector(".lbNewListing")?.textContent).toBe("New");
+  expect(ranked[1]?.querySelector(".lbNewListing")).toBeNull();
   expect(
     ranked[1]?.parentElement?.querySelector(".lbOutbid")?.textContent,
   ).toContain("Outbid · $6");
   expect(host.querySelector(".lbLiveRow .lbShare")).toBeNull();
+  expect(ranked[0]?.querySelector(".lbEarlyBacker")).toBeNull();
+  expect(ranked[1]?.querySelector(".lbEarlyBacker")?.textContent).toContain("Early Backer");
+  expect(host.querySelectorAll(".lbUnpaidRow .lbEarlyBacker")).toHaveLength(3);
   expect(
     [...host.querySelectorAll(".lbUnpaidRow .lbCopy b")].map(
       (row) => row.textContent,
@@ -99,6 +106,51 @@ it("links live listings to their websites through click tracking and keeps archi
     "iKerala",
   );
   expect(host.textContent).not.toContain("Full directory");
+});
+
+it("uses UTC calendar days for listing date filters", () => {
+  const startOfToday = Date.UTC(2026, 11, 26);
+  const endOfToday = startOfToday + DAY_MS;
+  expect(listedDateWindow("today", endOfToday - 1)).toEqual({ start: startOfToday, end: endOfToday });
+  expect(listedDateWindow("week", endOfToday - 1)).toEqual({ start: startOfToday - 6 * DAY_MS, end: endOfToday });
+  expect(listedDateFilter("2026-02-29")).toBe("");
+  expect(listedDateFilter("2024-02-29")).toBe("2024-02-29");
+  expect(listedDateWindow("2024-02-29", startOfToday)).toEqual({ start: Date.UTC(2024, 1, 29), end: Date.UTC(2024, 2, 1) });
+});
+
+it("keeps the newest confirmed bid in the activity strip", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const activity = [375, 100].map((cents, index) => ({
+    id: String(index),
+    slug: "activity-" + index,
+    name: index ? "Test listing" : "Test outbid",
+    cents,
+    at: new Date(now - index * 1000).toISOString(),
+    spotlight: true,
+  }));
+  const page = (
+    <Showcase initial={{ auction: a, leaders: [], activity, now, connected: true, reserved: false }} setupPending />
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  host.innerHTML = renderToString(page);
+  let root: ReturnType<typeof hydrateRoot> | undefined;
+  const strip = host.querySelector(".lbRecentActivity")!;
+  try {
+    await act(async () => { root = hydrateRoot(host, page); });
+    expect(strip.textContent).toContain("Test outbid");
+    expect(strip.textContent).not.toContain("Test listing");
+    await act(async () => { await vi.advanceTimersByTimeAsync(21_000); });
+    expect(strip.querySelectorAll(".lbRecentEvent")).toHaveLength(1);
+    expect(strip.textContent).toContain("Test outbid");
+    expect(strip.querySelector("button")).toBeNull();
+  } finally {
+    await act(async () => root?.unmount());
+    host.remove();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });
 
 it("hydrates example mode, validates claim amount controls, and navigates numbered pages", async () => {

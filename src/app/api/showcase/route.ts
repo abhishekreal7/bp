@@ -7,6 +7,7 @@ const querySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
   q: z.string().trim().max(100).optional(),
   category: z.string().trim().max(40).optional(),
+  listed: z.string().max(10).optional(),
   sort: z.enum(["top", "newest"]).default("top"),
 });
 export async function GET(req: Request) {
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
       offset: url.searchParams.get("offset") ?? undefined,
       q: url.searchParams.get("q") ?? undefined,
       category: url.searchParams.get("category") ?? undefined,
+      listed: url.searchParams.get("listed") ?? undefined,
       sort: url.searchParams.get("sort") ?? undefined,
     });
     return board(parsed);

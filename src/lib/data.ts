@@ -51,7 +51,7 @@ export async function identity(req?: Request) {
   });
 }
 export async function auctions(org?: string, slot?: string) {
-  return db<
+  const rows = await db<
     Auction[]
   >`select s.showcase,s.name,s.kind,s.theme,s.accent,s.domains,s.radius,a.*,o.sandbox,
  (select count(*)::int from bids b where b.auction_id=a.id) bid_count,
@@ -60,6 +60,7 @@ export async function auctions(org?: string, slot?: string) {
  coalesce(i.count,0)::int views,(select count(*)::int from clicks c join bids b on b.id=c.bid_id where b.auction_id=a.id) clicks
  from slots s join auctions a on a.slot_id=s.id join organizations o on o.id=s.org_id left join impressions i on i.auction_id=a.id
  where ${org ? db`s.org_id=${org}` : db`s.id=${slot!}`} order by (a.status='active') desc,a.ends_at asc`;
+  return rows.map(row => ({ ...row, turnstileKey: process.env.NEXT_PUBLIC_TURNSTILE_KEY }));
 }
 export async function studio(
   who: Awaited<ReturnType<typeof identity>>,

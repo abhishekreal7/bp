@@ -4,6 +4,8 @@ const config: NextConfig = {
   serverExternalPackages: ["postgres", "@sentry/node", "inngest"],
   experimental: {
     cpus: 4,
+    // Keep the first render styled even if external stylesheet requests fail or lag.
+    inlineCss: process.env.OPEN_NEXT_BUILD === "1",
   },
   webpack(config) {
     if (process.env.OPEN_NEXT_BUILD === "1") {
@@ -39,10 +41,16 @@ const config: NextConfig = {
     ];
   },
 };
-export default (phase: string) => ({
-  ...config,
-  distDir:
-    phase === "phase-development-server" || process.env.OPEN_NEXT_BUILD === "1"
-      ? ".next"
-      : ".prod",
-});
+export default function nextConfig(phase: string): NextConfig {
+  // Concurrent dev servers must not overwrite each other's chunks or manifests.
+  if (phase === "phase-development-server") {
+    return {
+      ...config,
+      distDir: process.env.TURBOPACK ? ".next-turbo" : ".next-webpack",
+    };
+  }
+  return {
+    ...config,
+    distDir: process.env.OPEN_NEXT_BUILD === "1" ? ".next" : ".prod",
+  };
+}

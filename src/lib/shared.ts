@@ -109,6 +109,7 @@ export const money = (c: number) =>
     minimumFractionDigits: c % 100 ? 2 : 0,
   }).format(c / 100);
 export type Auction = Omit<Config, "duration"> & {
+  turnstileKey?: string;
   id: string;
   slot_id: string;
   starts_at: string;

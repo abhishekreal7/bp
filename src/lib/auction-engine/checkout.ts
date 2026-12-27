@@ -10,7 +10,8 @@ import {
   isWhopPaymentRefunded,
   refundWhopPayment,
   retrieveWhopPayment,
-  whopAmountToCents,
+  whopAmountMatches,
+  whopSessionMatches,
   whopCheckoutPaused,
   whopConfig,
   whopPreferred,
@@ -120,6 +121,8 @@ async function createSession(
     });
     const payload = {
       provider: "whop",
+      variant: created.variantId,
+      account: wc.companyId,
       kind,
       bid: data,
       bidId: bidId || null,
@@ -315,11 +318,15 @@ export async function startClaim(
     requireThat(prior.fingerprint === fingerprint, "Key already used", 409);
     return syncCheckout(t, a, prior.session);
   }
-  const [open] =
-    await t`select session from spotlight_checkouts where auction_id=${a.id} and state='open'`;
-  if (open) {
-    const result = await syncCheckout(t, a, open.session);
-    if (!result.expired) return { busy: true };
+  // On the permanent leaderboard, allow concurrent checkouts so a window-shopper
+  // never blocks other buyers; syncCheckout() handles conflicts atomically under lock.
+  if (!permanent(a)) {
+    const [open] =
+      await t`select session from spotlight_checkouts where auction_id=${a.id} and state='open'`;
+    if (open) {
+      const result = await syncCheckout(t, a, open.session);
+      if (!result.expired) return { busy: true };
+    }
   }
   return createSession(
     t,
@@ -341,6 +348,29 @@ export async function syncCheckout(
   const [c] =
     await t`select * from spotlight_checkouts where session=${session} and auction_id=${a.id} for update`;
   requireThat(c, "Unknown checkout", 404);
+  const isWhop =
+    c.payload?.provider === "whop" || String(session).startsWith("ch_");
+  if (isWhop && paidId && (c.state === "paid" || c.state === "refund_requested")) {
+    // A second payment id on an old reusable link is not a webhook retry.
+    const [known] = await t`select 1 from payments where intent=${paidId}
+      union all select 1 from audit_logs where org_id=${a.org_id}
+        and actor='Whop' and target=${paidId} and action='late or mismatched payment refund'`;
+    if (!known) {
+      const extra = await retrieveWhopPayment(a.external_id, paidId);
+      requireThat(extra.id === paidId && isWhopPaymentPaid(extra) &&
+        whopSessionMatches(extra, session, c.cancel_token) &&
+        extra.metadata?.auction === a.id && extra.metadata?.fingerprint === c.fingerprint &&
+        (!extra.account_id || extra.account_id === whopConfig(a.external_id)?.companyId),
+      "Unverified duplicate payment", 409);
+      if (!isWhopPaymentRefunded(extra)) {
+        const [logged] = await t`insert into audit_logs(org_id, actor, action, target, key)
+          values(${a.org_id}, 'Whop', 'duplicate payment refund', ${paidId}, ${"whop-duplicate:" + paidId})
+          on conflict do nothing returning id`;
+        if (logged) await refundWhopPayment(a.external_id, paidId);
+      }
+      return { refunded: true };
+    }
+  }
   if (c.state === "paid") {
     const [b] =
       await t`select token from bids where auction_id=${a.id} and key=${c.key}`;
@@ -349,8 +379,6 @@ export async function syncCheckout(
   if (c.state === "refund_requested") return { refunded: true };
   requireThat(a.external_id, "Missing publisher", 503);
 
-  const isWhop =
-    c.payload?.provider === "whop" || String(session).startsWith("ch_");
   const kind: Kind = c.payload.kind || "spotlight";
   const offer = kind === "winner";
   const failOffer = async () => {
@@ -362,7 +390,7 @@ export async function syncCheckout(
   if (isWhop) {
     const p = paidId
       ? await retrieveWhopPayment(a.external_id, paidId)
-      : await findWhopPaymentForCheckout(a.external_id, session, c.cancel_token);
+      : await findWhopPaymentForCheckout(a.external_id, session, c.cancel_token, c.payload.variant);
     if (paidId)
       requireThat(isWhopPaymentPaid(p), "Waiting for payment confirmation", 503);
     if (!p || !isWhopPaymentPaid(p)) {
@@ -382,36 +410,23 @@ export async function syncCheckout(
     }
     const data = bidInput.parse(c.payload.bid);
     const meta = p.metadata || {};
-    const linkedSession =
-      p.checkout_configuration_id || p.checkout_configuration?.id || "";
-    const sessionMatches =
-      linkedSession === session ||
-      String(meta.claim_token || "") === c.cancel_token ||
-      String(meta.session || "") === session;
+    const item = p.line_items?.[0];
     requireThat(
-      sessionMatches &&
+      !!p.id && (!paidId || p.id === paidId) &&
+        whopSessionMatches(p, session, c.cancel_token) &&
+        (!p.account_id || p.account_id === (c.payload.account ?? whopConfig(a.external_id)?.companyId)) &&
+        (!p.product_id || p.product_id === c.payload.product) &&
+        (!item?.product_id || item.product_id === c.payload.product) &&
+        (!c.payload.variant || ((!p.variant_id || p.variant_id === c.payload.variant) &&
+          (!item?.variant_id || item.variant_id === c.payload.variant))) &&
         String(meta.auction || "") === data.id &&
         data.id === a.id &&
         String(meta.fingerprint || "") === c.fingerprint,
       "Payment session mismatch",
       409,
     );
-    const subtotalCents = whopAmountToCents(p.subtotal);
-    const totalCents = whopAmountToCents(p.total);
-    const usdTotalCents = whopAmountToCents(p.usd_total);
-    const currencyOk = String(p.currency || "").toLowerCase() === "usd";
-    // Whop auto-converts checkout currency for international buyers (e.g. INR),
-    // so accept non-USD payments when usd_total matches the bid amount (within 1¢ rounding).
-    const fxUsdMatch =
-      !currencyOk &&
-      usdTotalCents !== null &&
-      Math.abs(usdTotalCents - data.cents) <= 1;
-    const valid =
-      (currencyOk &&
-        (subtotalCents === data.cents ||
-          totalCents === data.cents ||
-          usdTotalCents === data.cents)) ||
-      fxUsdMatch;
+    const valid = whopAmountMatches(p, data.cents) &&
+      (!p.line_items?.length || (p.line_items.length === 1 && (item?.quantity ?? 1) === 1));
     const target = await targetMinimum(t, a, data);
     const eligible = offer
       ? a.status === "closing" && data.cents === a.highest_bid_cents
@@ -561,5 +576,13 @@ export async function verifyCheckout(
 export async function expireCheckouts() {
   const rows =
     await db`select session from spotlight_checkouts where state='open' and created_at<now()-interval '3 minutes' order by created_at limit 100`;
-  for (const row of rows) await verifyCheckout(row.session);
+  const errors = [];
+  for (const row of rows) {
+    try {
+      await verifyCheckout(row.session);
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length) throw new AggregateError(errors, "Checkout recovery incomplete");
 }

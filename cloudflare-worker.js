@@ -97,14 +97,20 @@ function isMutatingMethod(method) {
   );
 }
 
-async function purgeRoutes(origin, paths) {
+function cacheKeyFor(origin, pathname, env) {
+  const versionId = env?.CF_VERSION_METADATA?.id || "";
+  const keyUrl = versionId
+    ? `${origin}${pathname}?__v=${encodeURIComponent(versionId)}`
+    : origin + pathname;
+  return new Request(keyUrl, { method: "GET" });
+}
+
+async function purgeRoutes(origin, paths, env) {
   try {
     const cache = caches.default;
     await Promise.all(
       paths.map((path) =>
-        cache
-          .delete(new Request(origin + path, { method: "GET" }))
-          .catch(() => false),
+        cache.delete(cacheKeyFor(origin, path, env)).catch(() => false),
       ),
     );
   } catch {
@@ -121,7 +127,7 @@ export default {
       const toPurge = INVALIDATE_ROUTES[url.pathname];
       if (toPurge && isMutatingMethod(request.method) && res.status < 400) {
         // Wait for purge so an immediate browser refresh sees fresh data.
-        await purgeRoutes(url.origin, toPurge);
+        await purgeRoutes(url.origin, toPurge, env);
       }
       return res;
     }
@@ -130,7 +136,7 @@ export default {
     let cacheKey;
     try {
       cache = caches.default;
-      cacheKey = new Request(url.origin + url.pathname, { method: "GET" });
+      cacheKey = cacheKeyFor(url.origin, url.pathname, env);
       const cached = await cache.match(cacheKey);
       if (cached) {
         const cachedAt = Number(cached.headers.get("x-cached-at") || 0);

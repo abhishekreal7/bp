@@ -651,14 +651,22 @@
 }
 
 .lbRanking ol li[data-rank]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  border: 1px solid #eaedf2;
+  border-radius: 16px;
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    0 6px 18px -2px rgba(15, 23, 42, 0.07);
   transform: none;
-  background: white;
+  background: #ffffff;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 
   &:is(:hover, :focus-within, :target) {
-    background: #eff4fc;
+    border-color: #dce2ec;
+    background: #ffffff;
+    transform: translateY(-1px);
+    box-shadow:
+      0 2px 5px rgba(15, 23, 42, 0.05),
+      0 10px 24px -4px rgba(15, 23, 42, 0.1);
   }
 
   &+& {
@@ -1356,6 +1364,22 @@
   stroke-width: 1.5;
 }
 
+.lbGuideHeading {
+  margin-bottom: 15px;
+}
+
+.lbGuide .lbGuideHeading p {
+  margin-top: 3px;
+  line-height: 1.35;
+  font-size: 13px;
+}
+
+.lbGuide .lbGuideFree {
+  margin-top: 6px;
+  font-size: 12px;
+  text-align: center;
+}
+
 .lbGuide p,
 .lbInfo p {
   font-size: 14px;
@@ -1365,9 +1389,9 @@
 
 .lbGuide ul {
   display: grid;
-  gap: 15px;
-  margin: 21px 0 23px;
-  padding-top: 20px;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding-top: 14px;
   border-top: 1px solid #e9ecf2;
   font-size: 14px;
   color: #435069;
@@ -1611,8 +1635,15 @@
     margin-top: 0;
   }
 
-  .lbInfo {
+  .lbInfo,
+  .lbSide > .lbUpdates,
+  .lbSide > .lbNewsletter {
     grid-column: 1/-1;
+  }
+
+  .lbSide > .lbUpdates,
+  .lbSide > .lbNewsletter {
+    margin-block: 0;
   }
 }
 
@@ -1663,6 +1694,7 @@
   .lbArt {
     display: none;
   }
+
 }
 
 @media (max-width: 650px) {
@@ -1775,14 +1807,15 @@
     display: block;
   }
 
-  .lbArt {
-    display: flex;
-  }
 
   .lb footer {
     margin-top: 4px;
     font-size: 12px;
   }
+  .lbArt {
+    display: flex;
+  }
+
 }
 
 @media (max-width: 370px) {
@@ -1872,6 +1905,59 @@
   width: 148px;
 }
 
+.lbListedFilter {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.lbListedFilter > svg {
+  position: absolute;
+  top: 11px;
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  color: #60708b;
+  pointer-events: none;
+}
+
+.lbTools .lbListedFilter select {
+  width: 124px;
+  max-width: none;
+  padding-inline: 30px 7px;
+}
+
+.lbListedDate {
+  height: 36px;
+  max-width: 100%;
+  border: 1px solid #dfe4ee;
+  border-radius: 8px;
+  background: white;
+  color: #52617b;
+  font: inherit;
+  font-size: 13px;
+  padding: 0 8px;
+}
+
+.lbNewListing {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  padding: 2px 6px;
+  border: 1px solid #cdebe3;
+  border-radius: 999px;
+  background: #e9f8f3;
+  color: #0b6450;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.lbNewListing svg {
+  width: 10px;
+  height: 10px;
+}
+
 .lbFind {
   width: 180px;
   gap: 7px;
@@ -1904,7 +1990,7 @@
 .lbRecentActivity {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 3px 10px;
   margin: 0 6px 12px;
   color: var(--gray);
@@ -1947,6 +2033,7 @@
 }
 
 .lbRecentActivity time {
+  margin-left: 5px;
   white-space: nowrap;
 }
 
@@ -2223,7 +2310,27 @@
   color: var(--gray);
 }
 
-.lbClaimPreview small {
+.lbClaimPreview .lbClaimRankNum {
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  flex: none;
+}
+
+.lbClaimPreview[data-rank-top="true"] .lbClaimRankNum {
+  color: #8f5c00;
+}
+
+.lbClaimPreview .lbClaimDot {
+  width: 1px;
+  height: 14px;
+  background: var(--edge);
+  flex: none;
+}
+
+.lbClaimPreview span {
   padding-left: 9px;
   border-left: 1px solid var(--edge);
 }
@@ -2488,6 +2595,10 @@
 
   .lbTools {
     padding: 0 2px;
+  }
+
+  .lbTools .lbFind {
+    flex-basis: 100%;
   }
 
   .lbRanking li {
@@ -3717,8 +3828,7 @@
 
 /* Quiet sidebar feed for recent bids, founder newsletter posts, and digests */
 .lbUpdates {
-  padding-top: 18px;
-  border-top: 1px solid var(--edge);
+  margin-block: 16px;
 }
 
 .lbUpdatesHead {

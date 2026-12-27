@@ -3,8 +3,9 @@ import { lockShowcaseWorkspace, showcaseOwner } from "./showcase-owner";
 import { listingMinimumCents, rankIncrement, type Auction } from "./shared";
 
 import { dodoReady } from "./dodo";
-import { whopReady } from "./whop";
+import { whopPreferred, whopReady } from "./whop";
 import { rateLimitReady } from "./http";
+import { listedDateFilter, listedDateWindow } from "./listed-date";
 export type Product = {
   id: string | null;
   name: string | null;
@@ -32,6 +33,7 @@ export type BoardQuery = {
   offset?: number;
   q?: string;
   category?: string;
+  listed?: string;
   sort?: "top" | "newest";
 };
 export const BOARD_PAGE_SIZE = 100;
@@ -116,11 +118,14 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
   const category = (options.category ?? "").trim().slice(0, 40);
   const sort = options.sort === "newest" ? "newest" : "top";
   const pattern = q ? `%${escapeLike(q)}%` : null;
+  const now = Date.now();
+  const dateWindow = listedDateWindow(listedDateFilter(options.listed), now);
 
   const { a, org } = (await readActiveRound()) ?? (await ensureRound());
 
   const filterClause = db`
     where true
+    ${dateWindow ? db`and ranked.listed_at >= ${new Date(dateWindow.start)} and ranked.listed_at < ${new Date(dateWindow.end)}` : db``}
     ${category ? db`and ${category} = any(regexp_split_to_array(coalesce(nullif(ranked.category, ''), 'Project'), ' *, *'))` : db``}
     ${
       pattern
@@ -241,7 +246,7 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
   const ready =
     a.sandbox ||
     !!(
-      (whopReady() || dodoReady()) &&
+      (whopPreferred() ? whopReady() : dodoReady()) &&
       rateLimitReady() &&
       process.env.TURNSTILE_SECRET &&
       process.env.NEXT_PUBLIC_TURNSTILE_KEY &&
@@ -250,10 +255,11 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
   return {
     testMode:
       !a.sandbox &&
-      !whopReady() &&
+      !whopPreferred() &&
       process.env.DODO_PAYMENTS_ENVIRONMENT === "test_mode",
-    auction: { ...a, views: 0, clicks: leaders[0]?.clicks ?? 0 } as Auction,
-    now: Date.now(),
+    // Cloudflare provides the public site key at request time, after the JS build.
+    auction: { ...a, turnstileKey: process.env.NEXT_PUBLIC_TURNSTILE_KEY, views: 0, clicks: leaders[0]?.clicks ?? 0 } as Auction,
+    now,
     connected: ready,
     activity,
     earlyBackersRemaining: 10 - backerSlugs.size,
@@ -264,6 +270,7 @@ export async function board(options: BoardQuery = {}): Promise<Board> {
     offset,
     limit,
     availableCategories,
-    reserved: !!active,
+    // Permanent leaderboard allows concurrent checkouts; never lock out other buyers.
+    reserved: !a.showcase && !!active,
   };
 }

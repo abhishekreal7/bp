@@ -1,32 +1,66 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { BidapestMark } from "@/components/bidapest-mark";
 import { profile } from "@/lib/archive";
+import { db } from "@/lib/db";
+import { directorySpotlights, featuredSites } from "@/lib/featured";
 import { timeAtTop } from "@/lib/rank";
 import { rankLogo } from "@/lib/rank-logo";
 import { money } from "@/lib/shared";
 export const dynamic = "force-dynamic";
+
+async function loadFont(reqUrl: string, file: string): Promise<ArrayBuffer> {
+  if (process.env.CLOUDFLARE_WORKER === "1") {
+    const { env } = getCloudflareContext();
+    const assets = (env as { ASSETS?: { fetch: typeof fetch } } | undefined)
+      ?.ASSETS;
+    const assetUrl = new URL("/fonts/" + file, reqUrl);
+    const res = assets
+      ? await assets.fetch(new Request(assetUrl.href))
+      : await fetch(assetUrl);
+    if (!res.ok) throw new Error(`Font fetch failed: ${file} (${res.status})`);
+    return res.arrayBuffer();
+  }
+  const buf = await readFile(join(process.cwd(), "public/fonts", file));
+  return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer;
+}
+
 export async function GET(
-  _: Request,
+  req: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
-  const p = await profile((await params).slug);
-  if (!p) return new Response(null, { status: 404 });
+  const { slug } = await params;
+  const dbProfile = await profile(slug);
+  const site = dbProfile
+    ? null
+    : [...featuredSites, ...directorySpotlights].find(
+        (s) => s.domain === slug,
+      );
+  if (!dbProfile && !site) {
+    return new Response(null, { status: 404 });
+  }
+  try {
+  const p = dbProfile
+    ? dbProfile
+    : {
+        name: site!.name,
+        logo: site!.logo,
+        cents: site!.placementCents,
+        current: false,
+        held: 0,
+        clicks: await db<{ count: string | number }[]>`
+          select count from featured_clicks where domain = ${site!.domain}
+        `
+          .then((rows) => Number(rows[0]?.count ?? 0))
+          .catch(() => 0),
+        spotlight: site!.placementCents > 0,
+      };
   const [logo, regular, bold] = await Promise.all([
     rankLogo(p.logo),
-    readFile(
-      join(
-        process.cwd(),
-        "node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf",
-      ),
-    ),
-    readFile(
-      join(
-        process.cwd(),
-        "node_modules/geist/dist/fonts/geist-sans/Geist-Bold.ttf",
-      ),
-    ),
+    loadFont(req.url, "Geist-Regular.ttf"),
+    loadFont(req.url, "Geist-Bold.ttf"),
   ]);
   const stats = [
     ["Peak Bid", money(p.cents)],
@@ -166,4 +200,8 @@ export async function GET(
       },
     },
   );
+  } catch (err) {
+    console.error("OG rank card fallback:", err);
+    return Response.redirect(new URL("/og-image.png", req.url), 302);
+  }
 }

@@ -10,6 +10,7 @@ type WhopWebhookEvent = {
   data?: {
     id?: string;
     payment_id?: string;
+    payment?: { id?: string } | null;
     status?: string | null;
     checkout_configuration_id?: string | null;
     checkout_configuration?: { id?: string | null } | null;
@@ -51,7 +52,8 @@ export async function POST(r: Request) {
     type === "payment.cancelled"
   ) {
     const kind = String(meta.kind || "");
-    if (["spotlight", "winner", "buy_now"].includes(kind)) {
+    const ours = ["spotlight", "winner", "buy_now"].includes(kind);
+    if (ours || data.checkout_configuration_id || data.checkout_configuration?.id) {
       const sessionHint =
         data.checkout_configuration_id ||
         data.checkout_configuration?.id ||
@@ -65,12 +67,16 @@ export async function POST(r: Request) {
           await db`select session from spotlight_checkouts where session=${sessionHint}`;
         if (known?.session) session = known.session;
       }
-      if (!session && claimToken) {
+      if (!session && ours && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(claimToken)) {
         const [known] =
           await db`select session from spotlight_checkouts where cancel_token=${claimToken}`;
         if (known?.session) session = known.session;
       }
-      if (session) {
+      if (ours && !session && type === "payment.succeeded")
+        return new Response("Checkout not yet available", { status: 503 });
+      if (session && session.startsWith("ch_")) {
+        if (type === "payment.succeeded" && !data.id)
+          return new Response("Missing payment ID", { status: 400 });
         await verifyCheckout(
           session,
           undefined,
@@ -87,7 +93,7 @@ export async function POST(r: Request) {
     type === "refund.created" ||
     type === "refund.updated"
   ) {
-    const paymentId = data.payment_id || data.id;
+    const paymentId = data.payment_id || data.payment?.id;
     const rawStatus = String(data.status || "").toLowerCase();
     const isSucceeded =
       type === "refund.succeeded" ||
@@ -110,7 +116,7 @@ export async function POST(r: Request) {
   }
 
   if (type.startsWith("dispute.") || type.startsWith("dispute_alert.")) {
-    const paymentId = data.payment_id || data.id;
+    const paymentId = data.payment_id || data.payment?.id;
     if (paymentId) {
       await db`insert into audit_logs(org_id,actor,action,target,key)
         select o.id,'Whop',${type},${paymentId},${key}

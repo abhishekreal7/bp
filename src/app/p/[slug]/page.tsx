@@ -45,11 +45,41 @@ const picture = (p: Profile) => p.logo || absolute("/p/" + p.slug + "/share");
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const site = await standaloneProduct(slug);
-  if (site) return {
-    title: site.name + " reviews | Bidapest",
-    description: site.tagline,
-    robots: site.example ? { index: false } : undefined,
-  };
+  if (site) {
+    const title = site.name + " — " + site.tagline + " | Bidapest";
+    const url = absolute("/p/" + site.domain);
+    const description = site.tagline.replace(/\s+/g, " ").slice(0, 160);
+    const card = absolute("/api/og/rank/" + site.domain);
+    if (site.example) {
+      return { title, description, robots: { index: false } };
+    }
+    return {
+      title,
+      description,
+      alternates: { canonical: url },
+      openGraph: {
+        title,
+        description,
+        url,
+        siteName: "Bidapest",
+        type: "website",
+        images: [
+          {
+            url: card,
+            width: 1200,
+            height: 630,
+            alt: site.name + " on Bidapest",
+          },
+        ],
+      },
+      twitter: {
+        card: "summary_large_image",
+        title,
+        description,
+        images: [card],
+      },
+    };
+  }
   const p = await profile(slug);
   if (!p) notFound();
   const title = p.name + " — " + p.tagline + " | Bidapest";
@@ -145,8 +175,29 @@ export default async function Page({ params }: Props) {
       false,
       false,
     );
+    const siteSchema = !site.example
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          "@id": absolute("/p/" + site.domain) + "#product",
+          name: site.name,
+          description: site.tagline,
+          category: site.category,
+          image: site.logo ? absolute(site.logo) : absolute("/og-image.png"),
+          url: site.url,
+          mainEntityOfPage: absolute("/p/" + site.domain),
+        }
+      : null;
     return (
       <Archive name={site.name}>
+        {siteSchema && (
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{
+              __html: JSON.stringify(siteSchema).replace(/</g, "\\u003c"),
+            }}
+          />
+        )}
         <article>
           <section className="lbChampion archiveHero" data-banner={banner}>
             <div className="lbTop">
@@ -254,6 +305,12 @@ export default async function Page({ params }: Props) {
                 <Crown size={17} /> Featured on Bidapest
               </h2>
               <p>Copy this badge to link back to your product page.</p>
+          <p style={{ marginTop: 8, fontSize: 13 }}>
+            Own this listing?{" "}
+            <a href="/manage" className="underline">
+              Manage listing →
+            </a>
+          </p>
             </div>
             <CopyText value={snippet} />
           </section>
@@ -456,6 +513,12 @@ export default async function Page({ params }: Props) {
             {former ? "Former #1 on Bidapest" : "Featured on Bidapest"}
           </h2>
           <p>Copy this badge to link back to your product page.</p>
+          <p style={{ marginTop: 8, fontSize: 13 }}>
+            Own this listing?{" "}
+            <a href="/manage" className="underline">
+              Manage listing →
+            </a>
+          </p>
         </div>
         <CopyText value={snippet} />
       </section>

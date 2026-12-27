@@ -362,6 +362,7 @@ export function Widget({
 export function Checkout({
   prefill,
   startingBid,
+  existingBids,
   target,
   previewOnly = false,
   a,
@@ -379,6 +380,7 @@ export function Checkout({
     category: string;
   }>;
   startingBid?: number;
+  existingBids?: number[];
   target?: { slug?: string; starterDomain?: string; name: string; minimum: number };
   previewOnly?: boolean;
   buy: boolean;
@@ -404,8 +406,56 @@ export function Checkout({
   const guest = permanent && !previewOnly;
   const showPreview = previewOnly || (!!target && !guest);
   const leadsAtThisPrice = data.cents > a.highest_bid_cents;
+  const estimatedRank =
+    permanent && existingBids
+      ? existingBids.filter((cents) => cents >= data.cents).length + 1
+      : undefined;
   const [ready, setReady] = useState(false);
+  const [fetchingMeta, setFetchingMeta] = useState(false);
+  const lastFetchedUrl = useRef("");
   const [previewLogo, setPreviewLogo] = useState("");
+  useEffect(() => {
+    if (!a.showcase || previewOnly) return;
+    const raw = data.url.trim();
+    if (!/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}/i.test(raw)) return;
+    if (lastFetchedUrl.current === raw) return;
+    if (data.tagline.trim() && data.name.trim()) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      lastFetchedUrl.current = raw;
+      setFetchingMeta(true);
+      try {
+        const res = await fetch(
+          "/api/preview?url=" + encodeURIComponent(raw),
+          { signal: controller.signal },
+        );
+        if (!res.ok) return;
+        const meta = (await res.json()) as {
+          name?: string;
+          tagline?: string;
+          description?: string;
+        };
+        set((current) => ({
+          ...current,
+          name: current.name.trim() ? current.name : (meta.name || "").slice(0, 60),
+          tagline: current.tagline.trim()
+            ? current.tagline
+            : (meta.tagline || "").slice(0, 80),
+          description: current.description.trim()
+            ? current.description
+            : (meta.description || "").slice(0, 1600),
+        }));
+      } catch {
+        // Silent fallback if a website blocks fetching or times out.
+      } finally {
+        if (!controller.signal.aborted) setFetchingMeta(false);
+      }
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [a.showcase, previewOnly, data.url, data.tagline, data.name]);
   useEffect(() => {
     if (!showPreview) return;
     const id = setTimeout(
@@ -447,16 +497,27 @@ export function Checkout({
     if (step !== (guest ? 1 : 2) || a.sandbox || previewOnly) return;
     challenge.current = "";
     let stopped = false;
+    const unavailable = () => {
+      if (stopped) return;
+      challenge.current = "";
+      fail("Verification couldn’t load. Please reopen the form and try again.");
+    };
+    if (!a.turnstileKey) return unavailable();
     const render = () => {
-      if (!stopped && verification.current)
+      if (stopped || !verification.current) return;
+      try {
         widgetId.current = (window as any).turnstile.render(
           verification.current,
           {
-            sitekey: process.env.NEXT_PUBLIC_TURNSTILE_KEY,
+            sitekey: a.turnstileKey,
             callback: (v: string) => (challenge.current = v),
             "expired-callback": () => (challenge.current = ""),
+            "error-callback": unavailable,
           },
         );
+      } catch {
+        unavailable();
+      }
     };
     if ((window as any).turnstile) render();
     else {
@@ -464,6 +525,7 @@ export function Checkout({
       s.src =
         "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       s.onload = render;
+      s.onerror = unavailable;
       document.body.appendChild(s);
     }
     return () => {
@@ -473,7 +535,7 @@ export function Checkout({
       widgetId.current = undefined;
       challenge.current = "";
     };
-  }, [step, a.sandbox, previewOnly, guest]);
+  }, [step, a.sandbox, a.turnstileKey, previewOnly, guest]);
   async function confirm() {
     fail("");
     wait(true);
@@ -554,7 +616,14 @@ export function Checkout({
           <div className="previewPanel">
             <div className="directoryLine">
               <span className="crown">
-                <Crown /> {target ? "Outbid " + target.name : "Leaderboard listing"}
+                <Crown />{" "}
+                {estimatedRank !== undefined
+                  ? estimatedRank === 1
+                    ? "Claims #1 Spotlight"
+                    : `Claims #${estimatedRank}`
+                  : target
+                    ? "Outbid " + target.name
+                    : "Leaderboard listing"}
               </span>
               <small>
                 {previewOnly
@@ -643,6 +712,36 @@ export function Checkout({
         >
           {a.showcase ? (
             <>
+              {estimatedRank !== undefined && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    alignSelf: "flex-start",
+                    padding: "6px 12px",
+                    borderRadius: 999,
+                    fontSize: 13,
+                    fontWeight: 650,
+                    letterSpacing: "-0.015em",
+                    background: estimatedRank === 1 ? "#fff8e1" : "#eff4ff",
+                    border:
+                      estimatedRank === 1
+                        ? "1px solid #f2d37a"
+                        : "1px solid #c9d9ff",
+                    color: estimatedRank === 1 ? "#7a5400" : "#1f4bd8",
+                  }}
+                >
+                  <Crown size={14} aria-hidden="true" />
+                  <span>
+                    {estimatedRank === 1
+                      ? "Claims #1 Spotlight"
+                      : `Claims #${estimatedRank} on leaderboard`}
+                  </span>
+                </div>
+              )}
               <label>
                 Product name
                 <input
@@ -667,7 +766,9 @@ export function Checkout({
               </label>
               <label>
                 Tagline{" "}
-                <span className="float-right">{data.tagline.length}/80</span>
+                <span className="float-right">
+                  {fetchingMeta ? "Fetching…" : `${data.tagline.length}/80`}
+                </span>
                 <input
                   required
                   maxLength={80}

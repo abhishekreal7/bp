@@ -17,7 +17,7 @@ export const directorySpotlights = [
     listed: "2026-12-19",
     placementCents: 100,
     category: "Marketing",
-    tagline: "Marketing for people",
+    tagline: "Marketing for firms",
   },
   {
     name: "deadtechguy",

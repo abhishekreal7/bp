@@ -1,6 +1,6 @@
 import { db, requireThat, type Tx } from "../db";
 import { dodo, refundDodo } from "../dodo";
-import { refundWhopPayment } from "../whop";
+import { refundWhopPayment, retrieveWhopPayment, whopFullyRefunded, isWhopPaymentRefunded } from "../whop";
 import { change, enqueue, lock } from "../auction-engine";
 import {
   dispatchAfterCommit,
@@ -64,7 +64,7 @@ async function removePlacement(t: Tx, a: Locked, id: string, ref?: string) {
     await t`update auctions set status='refunded' where id=${a.id}`;
   else if (b.winner) {
     const [next] =
-      await t`select id,cents from bids where auction_id=${a.id} and review='approved' order by cents desc limit 1`;
+      await t`select id,cents from bids where auction_id=${a.id} and review='approved' order by cents desc,created_at,id limit 1`;
     if (next) await t`update bids set winner=true where id=${next.id}`;
     await t`update auctions set highest_bid_cents=${next?.cents || 0} where id=${a.id}`;
   }
@@ -97,6 +97,15 @@ export async function recordWhopRefund(
     const a = await lock(t, p.auction_id);
     requireThat(owner === a.external_id, "Invalid merchant", 403);
     if (status === "succeeded") {
+      if (p.state === "refunded") return;
+      const payment = await retrieveWhopPayment(owner, paymentId);
+      requireThat(payment.id === paymentId && isWhopPaymentRefunded(payment), "Refund not confirmed yet", 503);
+      if (!whopFullyRefunded(payment)) {
+        await t`insert into audit_logs(org_id,actor,action,target,key)
+          values(${a.org_id},'Whop','partial refund - review',${paymentId},${"whop-partial:" + (refundId || paymentId)})
+          on conflict do nothing`;
+        return;
+      }
       await removePlacement(t, a, p.bid_id, refundId || paymentId);
     } else {
       await t`update payments set state='refund_failed' where id=${p.id} and state='refund_pending'`;
@@ -153,13 +162,12 @@ export async function moderate(
           checkout.payload?.provider === "whop";
         if (isWhop) {
           const refund = await refundWhopPayment(a.external_id, b.intent);
-          requireThat(refund.status !== "failed", "Whop refund failed", 502);
-          await removePlacement(
-            t,
-            a,
-            bid,
-            refund.refund_id || refund.id || b.intent,
-          );
+          if (whopFullyRefunded(refund)) {
+            await removePlacement(t, a, bid, refund.refund_id || refund.id);
+          } else {
+            await t`update payments set state='refund_pending',refund_id=${refund.refund_id ?? null} where intent=${b.intent}`;
+            await change(t, a.id);
+          }
         } else {
           const refund = await refundDodo(a.external_id, b.intent);
           requireThat(refund.status !== "failed", "Dodo refund failed", 502);

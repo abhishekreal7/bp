@@ -1,5 +1,13 @@
 import { beforeAll, afterAll, it, expect, vi } from "vitest";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
+import { POST as whopWebhook } from "../src/app/api/whop/route";
+import {
+  isWhopPaymentPaid,
+  whopAmountMatches,
+  whopReady,
+  whopPreferred,
+  type WhopPayment,
+} from "../src/lib/whop";
 
 import {
   archiveDates,
@@ -35,8 +43,13 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   if (process.env.DATABASE_URL) return;
+  await db`delete from webhook_events where id=${evt}`;
+  await cleanOrg(org);
+  await db.end();
+});
+async function cleanOrg(org: string) {
   await db.begin(async (t) => {
-    await t`delete from webhook_events where id=${evt}`;
+    await t`delete from audit_logs where org_id=${org}`;
     await t`delete from early_backers where org_id=${org}`;
     await t`delete from payout_ledger where org_id=${org}`;
     await t`delete from outbox where org_id=${org}`;
@@ -58,11 +71,10 @@ afterAll(async () => {
     await t`delete from slots where org_id=${org}`;
     await t`delete from organizations where id=${org}`;
   });
-  await db.end();
-});
-async function fixture() {
+}
+async function fixture(workspace = org) {
   const [s] =
-    await db`insert into slots(org_id,name,kind,theme,radius,accent,domains) values(${org},'Pin','SaaS Directory','Linear Dark',10,'#233444','{}') returning id`;
+    await db`insert into slots(org_id,name,kind,theme,radius,accent,domains) values(${workspace},'Pin','SaaS Directory','Linear Dark',10,'#233444','{}') returning id`;
   const [a] =
     await db`insert into auctions(slot_id,reserve,increment,buy_now,soft_close,ends_at) values(${s.id},100,100,10000,120,now()+interval '60 seconds') returning *`;
   return a;
@@ -75,6 +87,250 @@ const bid = (id: string, cents = 100) => ({
   name: "Example",
   url: "https://example.org",
 });
+it("fails closed on paused or incomplete Whop settings and inconsistent amounts", () => {
+  try {
+    vi.stubEnv("PAYMENT_PROVIDER", "whop");
+    vi.stubEnv("WHOP_PRODUCT_ID", "");
+    expect(whopPreferred()).toBe(true);
+    expect(whopReady()).toBe(false);
+    vi.stubEnv("WHOP_LIVE_BIDS_PAUSED", "1");
+    expect(whopReady()).toBe(false);
+    for (const status of ["pending", "draft", "failed", "void", "open"]) {
+      expect(
+        isWhopPaymentPaid({ id: "pay_1", status, substatus: "succeeded" }),
+      ).toBe(false);
+    }
+    const p = {
+      id: "pay_1",
+      currency: "usd",
+      subtotal: { amount: "1.00", currency: "usd" },
+      total: 1.18,
+    };
+    expect(whopAmountMatches(p, 100)).toBe(true);
+    expect(whopAmountMatches(p, 118)).toBe(false);
+    expect(whopAmountMatches({ ...p, total: 0.8 }, 100)).toBe(false);
+    expect(
+      whopAmountMatches({ ...p, currency: "inr", usd_total: 3.75 }, 375),
+    ).toBe(true);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
+
+it("settles Whop listings and outbids exactly once, handles late payments and reconciles refunds", async () => {
+  const org = randomUUID();
+  await db`insert into organizations (id,name,sandbox) values (${org},'Whop integration test',true)`;
+  const { id, slot_id } = await fixture(org);
+  await db`update slots set showcase=true where id=${slot_id}`;
+  await db`update auctions set ends_at=null,soft_close=0,buy_now=null where id=${id}`;
+  await db`update organizations set external_id=${org},sandbox=false where id=${org}`;
+  const secret = "ws_" + randomUUID();
+  for (const [k, v] of Object.entries({
+    SHOWCASE_ORG_ID: org,
+    APP_URL: "https://bidapest.example",
+    PAYMENT_PROVIDER: "whop",
+    WHOP_API_KEY: "test_key",
+    WHOP_COMPANY_ID: "biz_test",
+    WHOP_PRODUCT_ID: "prod_test",
+    WHOP_WEBHOOK_SECRET: secret,
+    WHOP_LIVE_BIDS_PAUSED: "0",
+  }))
+    vi.stubEnv(k, v);
+  const events = new Set<string>();
+  const refunds: string[] = [],
+    prices: number[] = [];
+  const requests = new Set<string>();
+  let session = "",
+    variant = "";
+  let p: WhopPayment | undefined;
+  let metadata: Record<string, string> = {};
+  vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
+    const url = new URL(input);
+    expect(url.origin).toBe("https://api.whop.com");
+    if (init.method === "POST") {
+      const key = new Headers(init.headers).get("Idempotency-Key");
+      expect(key).toBeTruthy();
+      expect(requests.has(key!)).toBe(false);
+      requests.add(key!);
+    }
+    const body = JSON.parse(String(init.body || "{}"));
+    if (url.pathname === "/api/v1/variants") {
+      expect(body).toMatchObject({
+        stock: 1,
+        unlimited_stock: false,
+        billing_type: "one_time",
+        currency: "usd",
+        product_id: "prod_test",
+      });
+      prices.push(body.initial_price);
+      variant = "plan_" + randomUUID();
+      return Response.json({ id: variant });
+    }
+    if (url.pathname === "/api/v1/checkout_configurations") {
+      expect(body.variant_id).toBe(variant);
+      metadata = body.metadata;
+      expect(body.redirect_url).toContain("?claim=" + metadata.claim_token);
+      session = "ch_" + randomUUID();
+      return Response.json({
+        id: session,
+        purchase_url: "https://whop.com/checkout/" + session,
+      });
+    }
+    if (url.pathname === "/api/v1/payments") {
+      expect(url.searchParams.get("variant_id")).toBe(variant);
+      return Response.json({ data: p ? [p] : [] });
+    }
+    if (p && url.pathname === "/api/v1/payments/" + p.id + "/refund") {
+      refunds.push(p.id);
+      return Response.json(p);
+    }
+    if (p && url.pathname === "/api/v1/payments/" + p.id)
+      return Response.json(p);
+    throw Error("Unexpected Whop API call");
+  });
+  function deliver(
+    type: string,
+    data: unknown,
+    eventId = randomUUID(),
+    valid = true,
+  ) {
+    const raw = JSON.stringify({ type, data });
+    events.add("whop:" + eventId);
+    const time = Math.floor(Date.now() / 1000);
+    const sig = createHmac("sha256", valid ? secret : "invalid")
+      .update(eventId + "." + time + "." + raw)
+      .digest("base64");
+    return whopWebhook(
+      new Request("https://bidapest.example/api/whop", {
+        method: "POST",
+        body: raw,
+        headers: {
+          "webhook-id": eventId,
+          "webhook-timestamp": String(time),
+          "webhook-signature": "v1," + sig,
+        },
+      }),
+    );
+  }
+  const listing = (cents: number) => ({
+    ...bid(id, cents),
+    name: "Product " + cents,
+    url: "https://" + randomUUID() + ".archive.invalid",
+    tagline: "Demo",
+  });
+  const paid = (total: number): WhopPayment => ({
+    id: "pay_" + randomUUID(),
+    status: "paid",
+    substatus: "succeeded",
+    currency: "usd",
+    total,
+    account_id: "biz_test",
+    product_id: "prod_test",
+    variant_id: variant,
+    checkout_configuration_id: session,
+    metadata,
+  });
+  try {
+    const data = listing(100),
+      key = randomUUID();
+    const [one, two] = await Promise.all([
+      place(data, key, true),
+      place(data, key, true),
+    ]);
+    expect(one.url).toBeTruthy();
+    expect(two.url).toBe(one.url);
+    expect(prices).toEqual([1]);
+    p = { ...paid(1), status: "pending" };
+    expect((await verifyCheckout(session)).url).toBe(one.url);
+    expect(
+      (await deliver("payment.succeeded", p, randomUUID(), false)).status,
+    ).toBe(400);
+    expect(
+      await db`select * from payments where auction_id=${id}`,
+    ).toHaveLength(0);
+    p = { ...p, status: "paid", checkout_configuration_id: "ch_wrong" };
+    await expect(verifyCheckout(session, undefined, p.id, org)).rejects.toThrow(
+      "mismatch",
+    );
+    p.checkout_configuration_id = session;
+    const event = randomUUID();
+    const [receipt, first, replay] = await Promise.all([
+      verifyCheckout(session),
+      deliver("payment.succeeded", p, event),
+      deliver("payment.succeeded", p, event),
+    ]);
+    expect(receipt.token).toBeTruthy();
+    expect([first.status, replay.status]).toEqual([200, 200]);
+    const [leader] =
+      await db`select product_slug from bids where auction_id=${id} and winner`;
+    p = paid(1);
+    await deliver("payment.succeeded", p);
+    await deliver("payment.succeeded", p);
+    expect(refunds).toEqual([p.id]);
+    p = undefined;
+    const outbid = { ...listing(375), targetSlug: leader.product_slug };
+    await expect(
+      place({ ...outbid, cents: 199 }, randomUUID(), true),
+    ).rejects.toThrow("minimum");
+    await place(outbid, randomUUID(), true);
+    expect(prices).toEqual([1, 3.75]);
+    p = paid(3.75);
+    expect((await deliver("payment.succeeded", p)).status).toBe(200);
+    const [winner] =
+      await db`select id,cents from bids where auction_id=${id} and winner`;
+    expect(winner.cents).toBe(375);
+    expect(
+      (
+        await db`select cents from payments where auction_id=${id} and confirmed_live order by cents`
+      ).map((x) => x.cents),
+    ).toEqual([100, 375]);
+    await moderate(org, "test", winner.id, "refund", randomUUID());
+    expect(
+      (await db`select state from payments where bid_id=${winner.id}`)[0].state,
+    ).toBe("refund_pending");
+    p.refunded_amount = 1;
+    await deliver("refund.updated", {
+      id: "re_partial",
+      payment: { id: p.id },
+      status: "succeeded",
+    });
+    expect(
+      await db`select 1 from bids where id=${winner.id} and winner`,
+    ).toHaveLength(1);
+    p.refunded_amount = 3.75;
+    await deliver("refund.updated", {
+      id: "re_full",
+      payment_id: p.id,
+      status: "succeeded",
+    });
+    expect(
+      (await db`select cents from bids where auction_id=${id} and winner`)[0]
+        .cents,
+    ).toBe(100);
+    expect(
+      (
+        await db`select cents from payout_ledger where bid_id=${winner.id} order by cents`
+      ).map((x) => x.cents),
+    ).toEqual([-375, 375]);
+    p = undefined;
+    await place(listing(100), randomUUID(), true);
+    expect((await verifyCheckout(session, metadata.claim_token)).expired).toBe(
+      true,
+    );
+    p = paid(1);
+    await deliver("payment.succeeded", p);
+    expect(refunds).toHaveLength(3);
+    expect(
+      await db`select 1 from payments where auction_id=${id}`,
+    ).toHaveLength(2);
+  } finally {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    for (const key of events)
+      await db`delete from webhook_events where id=${key}`;
+    await cleanOrg(org);
+  }
+}, 20000);
 it("serializes 18 contenders, persists every accepted bid and rejects stale offers", async () => {
   const { id } = await fixture();
   const attempts = await Promise.allSettled(
@@ -208,7 +464,8 @@ it("enforces the showcase creative, floor and increment even under same-price co
     Array.from({ length: 14 }, () => place(data, randomUUID())),
   );
   expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(14);
-  const [leader] = await db`select product_slug from bids where auction_id=${a.id} and winner`;
+  const [leader] =
+    await db`select product_slug from bids where auction_id=${a.id} and winner`;
   const target = { ...data, targetSlug: leader.product_slug };
   await expect(
     place({ ...target, cents: 599 }, randomUUID()),
@@ -582,9 +839,12 @@ it("fulfills a signed Dodo payment once when the return and duplicate webhooks r
     const [access] = await db`
       select b.token,c.cancel_token from bids b join spotlight_checkouts c
         on c.auction_id=b.auction_id and c.key=b.key where b.id=${winner.id}`;
-    const { GET: checkoutReturn } = await import("../src/app/checkout/return/route");
+    const { GET: checkoutReturn } =
+      await import("../src/app/checkout/return/route");
     const response = await checkoutReturn(
-      new Request("http://localhost/checkout/return?claim=" + access.cancel_token),
+      new Request(
+        "http://localhost/checkout/return?claim=" + access.cancel_token,
+      ),
     );
     expect(response.status).toBe(303);
     expect(response.headers.get("set-cookie")).toContain(
@@ -593,12 +853,18 @@ it("fulfills a signed Dodo payment once when the return and duplicate webhooks r
     expect(
       await publishCheckoutFounderUpdate(access.token, randomUUID(), update),
     ).toBeUndefined();
-    expect(await checkoutFounderUpdate(access.token, access.cancel_token)).toEqual({
+    expect(
+      await checkoutFounderUpdate(access.token, access.cancel_token),
+    ).toEqual({
       title: null,
       body: null,
     });
     expect(
-      await publishCheckoutFounderUpdate(access.token, access.cancel_token, update),
+      await publishCheckoutFounderUpdate(
+        access.token,
+        access.cancel_token,
+        update,
+      ),
     ).toBe(winner.product_slug);
     expect(
       (await founderUpdates()).find(

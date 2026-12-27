@@ -2,13 +2,14 @@ import { ArrowRight, Newspaper } from "lucide-react";
 import { Archive } from "@/components/archive";
 import { Avatar } from "@/components/avatar";
 import { EditorialCover } from "@/components/editorial-cover";
-import { founderUpdates } from "@/lib/archive";
+import { founderUpdates, absolute } from "@/lib/archive";
 import { editorialPosts } from "@/lib/editorial";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Founder Newsletter | Bidapest",
   description: "Read founder updates and practical launch notes from Bidapest.",
+  alternates: { canonical: absolute("/founders") },
 };
 
 function formatDate(iso: string) {
@@ -26,7 +27,7 @@ export default async function FoundersPage() {
 
   return (
     <Archive page="founders">
-      <div className="lbIntro">
+      <div className="lbIntro lbFounderIntro">
         <div>
           <h1>Founder Newsletter</h1>
           <p>Launches, milestones, and practical notes for founders.</p>

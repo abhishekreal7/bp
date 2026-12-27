@@ -13,6 +13,7 @@ import { editorialPosts } from "@/lib/editorial";
 import type { SidebarUpdate } from "@/components/showcase";
 import { Problem } from "@/lib/db";
 import { listingMinimumCents, rankIncrement } from "@/lib/shared";
+import { listedDateFilter } from "@/lib/listed-date";
 import "./showcase.css";
 import "./leaderboard.css";
 export const dynamic = "force-dynamic";
@@ -21,6 +22,29 @@ export const metadata = {
   alternates: { canonical: absolute("/") },
   description:
     "Bid to pin your SaaS, newsletter, or project at #1 until outbid.",
+  openGraph: {
+    title: "bidapest.lol — Put your product on top",
+    description:
+      "Bid to pin your SaaS, newsletter, or project at #1 until outbid.",
+    url: absolute("/"),
+    siteName: "Bidapest",
+    type: "website",
+    images: [
+      {
+        url: absolute("/og-image.png"),
+        width: 1200,
+        height: 630,
+        alt: "bidapest.lol — Pay-to-rank SaaS leaderboard",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "bidapest.lol — Put your product on top",
+    description:
+      "Bid to pin your SaaS, newsletter, or project at #1 until outbid.",
+    images: [absolute("/og-image.png")],
+  },
 };
 export default async function Page({
   searchParams,
@@ -29,6 +53,7 @@ export default async function Page({
     page?: string;
     q?: string;
     category?: string;
+    listed?: string;
     sort?: string;
   }>;
 }) {
@@ -41,13 +66,14 @@ export default async function Page({
       ? params.category.trim().slice(0, 40)
       : "";
   const sort = params.sort === "newest" ? "newest" : "top";
+  const listed = listedDateFilter(params.listed);
   const showLocalPreview =
     process.env.NODE_ENV === "development" &&
     /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(
       (await headers()).get("host") ?? "",
     );
   const [snapshot, items, updates, digests] = await Promise.all([
-    board({ limit: BOARD_PAGE_SIZE, offset, q, category, sort }).catch(
+    board({ limit: BOARD_PAGE_SIZE, offset, q, category, sort, listed }).catch(
       (error: unknown) => {
         if (error instanceof Problem && error.status === 503) return null;
         throw error;
@@ -137,8 +163,23 @@ export default async function Page({
     connected: false,
     reserved: false,
   };
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Bidapest",
+    url: absolute("/"),
+    description:
+      "Bid to pin your SaaS, newsletter, or project at #1 until outbid.",
+  };
   return (
-    <Showcase
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(websiteSchema).replace(/</g, "\\u003c"),
+        }}
+      />
+      <Showcase
       ratings={ratings}
       hiddenRatings={[...hiddenRatings]}
       bannerStyles={bannerStyles}
@@ -148,6 +189,7 @@ export default async function Page({
       showLocalPreview={showLocalPreview}
       initialQuery={q}
       initialCategory={category}
+      initialListed={listed}
       initialSort={sort === "newest" ? "Newest" : "Top bids"}
       catalog={items.map(
         ({
@@ -174,7 +216,8 @@ export default async function Page({
           early_backer,
         }),
       )}
-      initial={JSON.parse(JSON.stringify(snapshot ?? preview))}
-    />
+        initial={JSON.parse(JSON.stringify(snapshot ?? preview))}
+      />
+    </>
   );
 }
