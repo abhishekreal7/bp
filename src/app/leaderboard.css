@@ -637,7 +637,7 @@
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"])+li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
-  margin-block-start: 22px;
+  margin-block-start: 12px;
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]):is(:hover, :focus-within, :target) {
@@ -688,7 +688,7 @@
   }
 
   &+& {
-    margin-block-start: 22px;
+    margin-block-start: 12px;
   }
 
   & .lbRank {
