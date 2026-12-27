@@ -64,12 +64,20 @@ export async function ratingsHidden(product: string): Promise<boolean> {
 
 export async function productSettingsFor(
   products: string[],
-): Promise<{ hiddenRatings: Set<string> }> {
-  if (!products.length) return { hiddenRatings: new Set() };
-  const rows = await db<{ product: string; hide_ratings: boolean }[]>`
-    select product, hide_ratings from product_settings
-    where product in ${db(products)} and hide_ratings = true`;
-  return { hiddenRatings: new Set(rows.map((r) => r.product)) };
+): Promise<{ hiddenRatings: Set<string>; plateStyles: Record<string, string> }> {
+  if (!products.length) return { hiddenRatings: new Set(), plateStyles: {} };
+  const rows = await db<
+    { product: string; hide_ratings: boolean; banner_style: string | null }[]
+  >`
+    select product, hide_ratings, banner_style from product_settings
+    where product in ${db(products)} and (hide_ratings = true or banner_style = 'silver-classic')`;
+  const hiddenRatings = new Set<string>();
+  const plateStyles: Record<string, string> = {};
+  for (const r of rows) {
+    if (r.hide_ratings) hiddenRatings.add(r.product);
+    if (r.banner_style === "silver-classic") plateStyles[r.product] = "silver-classic";
+  }
+  return { hiddenRatings, plateStyles };
 }
 
 export async function productPageSettings(

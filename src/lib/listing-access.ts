@@ -68,6 +68,7 @@ export const listingEdits = z.object({
     .regex(/^[^\r\n]+$/),
   description: z.string().trim().max(1600),
   hideRatings: z.boolean().optional(),
+  plateStyle: z.enum(["default", "silver-classic"]).optional(),
   techStack: z.string().max(320).optional(),
 });
 
@@ -165,16 +166,20 @@ export async function updateManagedListing(
     if (!row) return false;
     if (
       edits.hideRatings !== undefined ||
+      edits.plateStyle !== undefined ||
       edits.techStack !== undefined
     ) {
       const hideVal = edits.hideRatings ?? false;
+      const plateVal =
+        edits.plateStyle === "silver-classic" ? "silver-classic" : null;
       const parsedStack =
         edits.techStack !== undefined ? parseTechStack(edits.techStack) : [];
       const stackVal = parsedStack.length ? parsedStack.join(", ") : null;
-      await t`insert into product_settings (product, hide_ratings, tech_stack, updated_at)
-        values (${row.product_slug}, ${hideVal}, ${stackVal}, now())
+      await t`insert into product_settings (product, hide_ratings, banner_style, tech_stack, updated_at)
+        values (${row.product_slug}, ${hideVal}, ${plateVal}, ${stackVal}, now())
         on conflict (product) do update
         set hide_ratings = case when ${edits.hideRatings !== undefined} then excluded.hide_ratings else product_settings.hide_ratings end,
+            banner_style = case when ${edits.plateStyle !== undefined} then excluded.banner_style else product_settings.banner_style end,
             tech_stack = case when ${edits.techStack !== undefined} then excluded.tech_stack else product_settings.tech_stack end,
             updated_at = now()`;
     }

@@ -89,13 +89,14 @@ export default async function Page({
     ...[...featuredSites, ...directorySpotlights].map(s => s.domain),
     ...(showLocalPreview ? samples.map(([name]) => name.toLowerCase() + ".example") : []),
   ];
-  const [ratings, { hiddenRatings }] = await Promise.all([
+  const [ratings, { hiddenRatings, plateStyles }] = await Promise.all([
     ratingsFor(ratingKeys).catch(() => {
       console.error("Could not load leaderboard ratings");
       return {};
     }),
     productSettingsFor(ratingKeys).catch(() => ({
       hiddenRatings: new Set<string>(),
+      plateStyles: {} as Record<string, string>,
     })),
   ]);
   const latestUpdates: SidebarUpdate[] = [
@@ -181,6 +182,7 @@ export default async function Page({
       <Showcase
       ratings={ratings}
       hiddenRatings={[...hiddenRatings]}
+      plateStyles={plateStyles}
       latestUpdates={latestUpdates}
       setupPending={!snapshot}
       streamUpdates={process.env.CLOUDFLARE_WORKER !== "1"}
