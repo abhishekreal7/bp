@@ -504,7 +504,6 @@ export default function Showcase({
   initialSort = "Top bids",
   ratings = {},
   hiddenRatings = [],
-  plateStyles = {},
   latestUpdates = [],
   catalog = [],
 }: {
@@ -519,7 +518,6 @@ export default function Showcase({
   initialSort?: "Top bids" | "Newest" | "Featured";
   ratings?: Record<string, Rating>;
   hiddenRatings?: string[];
-  plateStyles?: Record<string, string>;
   latestUpdates?: SidebarUpdate[];
   catalog?: Array<
     Pick<Product, "slug" | "name" | "tagline" | "logo" | "url" | "cents"> & {
@@ -531,10 +529,6 @@ export default function Showcase({
   >;
 }) {
   const hiddenRatingSet = new Set(hiddenRatings);
-  const rowPlate = (key: string, rank?: number) => {
-    if (rank !== undefined && rank <= 4) return undefined;
-    return plateStyles[key] === "silver-classic" ? "silver-classic" : undefined;
-  };
   const [examples, setExamples] = useState(showExamples);
   type BidTarget = ComponentProps<typeof Checkout>["target"];
   const [target, setTarget] = useState<BidTarget>();
@@ -1565,7 +1559,6 @@ export default function Showcase({
                         id={anchor}
                         value={rank}
                         data-rank={rank}
-                        data-plate={rowPlate(archived?.slug || site.domain, rank)}
                         className={
                           item.kind === "starter"
                             ? "lbLiveRow lbUnpaidRow"
@@ -1688,7 +1681,6 @@ export default function Showcase({
                       }
                       value={rank}
                       data-rank={rank}
-                      data-plate={rowPlate(reviewSlug, rank)}
                       className={demo ? undefined : "lbLiveRow"}
                     >
                       <RankDecoration rank={rank} />

@@ -12,7 +12,6 @@ import {
 import { badgeSnippet } from "@/lib/badge";
 import { absolute } from "@/lib/archive";
 import { Logo, CopyText } from "@/components/ui";
-import { PlatePicker } from "@/components/plate-picker";
 import { TechStackPicker } from "@/components/tech-stack-picker";
 
 export const dynamic = "force-dynamic";
@@ -44,7 +43,6 @@ async function save(data: FormData) {
     tagline: data.get("tagline"),
     description: data.get("description"),
     hideRatings: data.get("hideRatings") === "on",
-    plateStyle: data.get("plateStyle") || "default",
     techStack: String(data.get("techStack") || ""),
   });
   if (!edits.success) redirect("/manage?status=invalid");
@@ -139,7 +137,6 @@ export default async function Manage({
                 />
                 Hide ratings &amp; reviews on my product page and listings
               </label>
-              <PlatePicker initial={listing.banner_style} />
               <TechStackPicker initial={listing.tech_stack} />
               {status === "saved" && <p role="status">Changes saved.</p>}
               {status === "invalid" && (

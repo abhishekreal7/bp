@@ -653,37 +653,42 @@
 .lbRanking ol li[data-rank]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
   position: relative;
   --base: #59667c;
-  border: 1px solid #737e90;
+  border: 1px solid #6b7688;
   border-radius: 17px;
-  background: linear-gradient(105deg, #f3f5f8, #ffffff 18%, #ffffff 74%, #f5f7fa);
-  box-shadow: inset 0 0 0 2px #fefeff, inset 0 0 0 3px #bec5cf;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px),
+    linear-gradient(105deg, #d7dce4 0%, #f4f6fa 18%, #ffffff 42%, #ffffff 62%, #e4e9f0 88%, #d6dce5 100%);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85), inset 0 0 0 3px #a0aab9;
   transform: none;
   transition: border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease, background 150ms ease;
 
-  /* Soft tapered metallic silver corner brackets curving smoothly along the 17px radius (matching #2). */
+  /* Default "Silver Classic" engraved inner corner filigree curving smoothly along the 17px radius. */
   &::before {
     content: "";
     position: absolute;
-    inset: -2px;
+    inset: 0;
     pointer-events: none;
     z-index: 2;
+    opacity: 0.92;
     background-repeat: no-repeat;
-    background-size: 36px 36px;
+    background-size: 40px 40px;
     background-position: top left, top right, bottom left, bottom right;
     background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 1 36 0)'%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(1 0 0 -1 0 36)'%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop stop-color='%23778191'/%3E%3Cstop offset='.24' stop-color='%23ffffff'/%3E%3Cstop offset='.55' stop-color='%23b9c0ca'/%3E%3Cstop offset='.8' stop-color='%23f6f9ff'/%3E%3Cstop offset='1' stop-color='%23646e7e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 -1 36 36)'%3E%3Cpath d='M1.5 34.5C1.5 29 1.5 24 1.5 19A17.5 17.5 0 0 1 19 1.5C24 1.5 29 1.5 34.5 1.5Q26 3 19 3.6A15.4 15.4 0 0 0 3.6 19Q3 26 1.5 34.5Z' fill='url(%23s)' stroke='%23545c6b' stroke-width='.7' stroke-linejoin='round'/%3E%3C/g%3E%3C/svg%3E");
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 1 40 0)'%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(1 0 0 -1 0 40)'%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E"),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 -1 40 40)'%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E");
   }
 
   &:is(:hover, :focus-within, :target) {
-    border-color: #5c677a;
-    background: linear-gradient(105deg, #f5f7fa, #ffffff 18%, #ffffff 74%, #f7f9fc);
+    border-color: #546072;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
+      linear-gradient(105deg, #dce1e9 0%, #f7f9fc 18%, #ffffff 42%, #ffffff 62%, #e8edf3 88%, #dce2ea 100%);
     box-shadow:
-      inset 0 0 0 2px #fefeff,
-      inset 0 0 0 3px #aeb6c2,
-      0 4px 12px rgba(20, 30, 50, 0.08);
+      inset 0 0 0 2px rgba(255, 255, 255, 0.9),
+      inset 0 0 0 3px #939faf,
+      0 4px 12px rgba(20, 30, 50, 0.09);
     transform: translateY(-1px);
   }
 
@@ -3703,37 +3708,6 @@
 @media (max-width: 540px) {
   .freeBadgeCompact .freeBadgeGrid {
     grid-template-columns: 1fr;
-  }
-}
-
-/* Optional "Silver Classic" plate for ranks #5+ chosen in /manage (brushed steel + engraved inner corner filigree). */
-.lbRanking ol li[data-rank][data-plate="silver-classic"]:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
-  border-color: #6b7688;
-  background:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.14) 0 1px, transparent 1px 3px),
-    linear-gradient(105deg, #d7dce4 0%, #eef1f5 18%, #e4e8ef 40%, #f8fafd 62%, #d9dfe7 88%, #ced5df 100%);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.82), inset 0 0 0 3px #a0aab9;
-
-  &::before {
-    inset: 0;
-    opacity: 0.92;
-    background-size: 40px 40px;
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='0' x2='0' y2='1'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 1 40 0)'%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='1' x2='1' y2='0'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(1 0 0 -1 0 40)'%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E"),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='1' y1='1' x2='0' y2='0'%3E%3Cstop stop-color='%236c7789'/%3E%3Cstop offset='.35' stop-color='%23f5f8fc'/%3E%3Cstop offset='.7' stop-color='%2399a3b4'/%3E%3Cstop offset='1' stop-color='%23636e80'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg transform='matrix(-1 0 0 -1 40 40)'%3E%3Cpath d='M2 24C2 13 4 7 9 4.5C13 2.5 20 2 29 2C21 3.5 16 5 13 8C16 7 19 7.5 17 10C15 12 11 10 11 7.5C8.5 9.5 7 13 5.5 18C7 15 9 14 9.5 16C10 18 7.5 19.5 5 19.5C3.5 22 2.5 25 2 24Z' fill='url(%23g)' stroke='%23566173' stroke-width='.65' stroke-linejoin='round'/%3E%3Cpath d='M4.5 12Q6.5 6.5 12 4.5' fill='none' stroke='%23ffffff' stroke-width='.8' opacity='.85'/%3E%3C/g%3E%3C/svg%3E");
-  }
-
-  &:is(:hover, :focus-within, :target) {
-    border-color: #546072;
-    background:
-      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 3px),
-      linear-gradient(105deg, #dce1e9 0%, #f3f6fa 18%, #e8ecf2 40%, #ffffff 62%, #dee3eb 88%, #d4dbe4 100%);
-    box-shadow:
-      inset 0 0 0 2px rgba(255, 255, 255, 0.88),
-      inset 0 0 0 3px #939faf,
-      0 4px 12px rgba(20, 30, 50, 0.09);
   }
 }
 
