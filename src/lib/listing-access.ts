@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { Resend } from "resend";
 import { db, local, type Tx } from "./db";
 import { z } from "zod";
 import { PLATE_STYLE_IDS } from "./plate-styles";
@@ -41,6 +42,72 @@ export async function requestListingLink(receipt: string) {
     const manage = await issueListingLink(t, bid.id);
     await t`insert into outbox(org_id,kind,payload) values(${bid.org_id},'mail.manage',${t.json({ bid: bid.id, manage })})`;
   });
+}
+
+export const manageLinkEmail = z.string().trim().email().max(254);
+
+/**
+ * Self-serve manage link recovery for /manage.
+ * Always resolves silently (no email enumeration) and enforces a 10-minute cooldown per bid.
+ */
+export async function requestListingLinkByEmail(rawEmail: string) {
+  const parsed = manageLinkEmail.safeParse(rawEmail);
+  if (!parsed.success) return { invalid: true as const };
+  const email = parsed.data.toLowerCase();
+
+  const issued = await db.begin(async (t) => {
+    const [bid] = await t`select b.id,b.name,b.email,s.org_id from bids b
+      join auctions a on a.id=b.auction_id join slots s on s.id=a.slot_id
+      join payments p on p.bid_id=b.id and p.state='succeeded'
+      where lower(b.email)=${email} and b.review='approved' and s.showcase and a.ends_at is null
+      order by p.created_at desc limit 1 for update of b`;
+    if (!bid) return null;
+    const [recent] =
+      await t`select 1 from outbox where org_id=${bid.org_id} and kind='mail.manage'
+      and payload->>'bid'=${bid.id} and (sent_at is null or sent_at>now()-interval '10 minutes') limit 1`;
+    if (recent) return null;
+    const manage = await issueListingLink(t, bid.id);
+    const [job] =
+      await t`insert into outbox(org_id,kind,payload) values(${bid.org_id},'mail.manage',${t.json({ bid: bid.id, manage })}) returning id`;
+    return {
+      jobId: job.id as string,
+      email: bid.email as string,
+      name: bid.name as string,
+      manage,
+    };
+  });
+
+  if (
+    issued &&
+    process.env.RESEND_API_KEY &&
+    process.env.MAIL_FROM
+  ) {
+    const origin = (
+      process.env.APP_URL ||
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      "https://bidapest.lol"
+    ).replace(/\/+$/, "");
+    const link = `${origin}/manage?key=${issued.manage}`;
+    const safeName = issued.name.replace(/[<>&"']/g, "");
+    const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+      from: process.env.MAIL_FROM,
+      to: issued.email,
+      subject: "Your private Bidapest listing link",
+      text: `Here is your private link to manage ${issued.name} on Bidapest (valid for 7 days):\n\n${link}\n\nIf you didn't request this, you can safely ignore this email.`,
+      html: `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#141b2b;padding:24px;max-width:520px;">
+        <h2 style="margin:0 0 12px;font-size:20px;">Manage ${safeName}</h2>
+        <p style="margin:0 0 20px;line-height:1.5;color:#475569;">Use the button below to edit your tagline, description, tech stack, ratings visibility, and engraved silver plate style. This link expires in 7 days.</p>
+        <p style="margin:0 0 20px;"><a href="${link}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:600;padding:11px 18px;border-radius:10px;">Open my listing →</a></p>
+        <p style="margin:0;font-size:12px;color:#64748b;">If you didn't request this, you can safely ignore this email.</p>
+      </div>`,
+    });
+    if (!error) {
+      await db`update outbox set sent_at=now() where id=${issued.jobId}`;
+    } else {
+      console.error("Failed to send manage link email:", error);
+    }
+  }
+  return { invalid: false as const };
 }
 
 export async function managedListing(session: string) {

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import {
   managedListing,
   redeemListingLink,
+  requestListingLinkByEmail,
   listingEdits,
   updateManagedListing,
   founderUpdate,
@@ -35,6 +36,15 @@ async function openListing(data: FormData) {
     maxAge: 30 * 86400,
   });
   redirect("/manage#founder-update");
+}
+
+async function sendManageLink(data: FormData) {
+  "use server";
+  const result = await requestListingLinkByEmail(
+    String(data.get("email") || ""),
+  );
+  if (result.invalid) redirect("/manage?status=invalid-email");
+  redirect("/manage?status=sent");
 }
 
 async function save(data: FormData) {
@@ -222,11 +232,38 @@ export default async function Manage({
             </form>
           </>
         ) : (
-          <p>
-            {status === "expired"
-              ? "This link has expired, was already used, or the listing is no longer available."
-              : "Use the private link in your Bidapest payment email."}
-          </p>
+          <div className="stack">
+            <p>
+              {status === "expired"
+                ? "This link has expired, was already used, or the listing is no longer available."
+                : "Use the private link in your Bidapest payment email, or request a fresh one below."}
+            </p>
+            <form action={sendManageLink} className="stack">
+              <label>
+                Email used at checkout
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  autoComplete="email"
+                  placeholder="you@yourstartup.com"
+                  maxLength={254}
+                />
+              </label>
+              {status === "invalid-email" && (
+                <p role="alert">Enter a valid email address.</p>
+              )}
+              {status === "sent" && (
+                <p role="status">
+                  If there&apos;s a paid listing for that email, we just sent a
+                  private manage link. Check your inbox (and spam folder).
+                </p>
+              )}
+              <button className="btn primary" type="submit">
+                Send me a new manage link
+              </button>
+            </form>
+          </div>
         )}
       </section>
     </main>
