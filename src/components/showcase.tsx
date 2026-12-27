@@ -350,7 +350,7 @@ function RowLine({
             <span>{domain}</span>
           </span>
         )}
-        {clicks != null && (
+        {clicks != null && clicks > 0 && (
           <span>
             <MousePointerClick aria-hidden="true" />
             {clicks.toLocaleString("en-US")} {clicks === 1 ? "click" : "clicks"}
