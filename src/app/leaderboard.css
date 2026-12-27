@@ -3374,6 +3374,12 @@
     padding: 18px 16px 14px;
   }
 
+  .lbAnnounceLabel {
+    top: -10px;
+    left: 14px;
+    transform: none;
+  }
+
   .lbAnnounceHeading {
     flex-direction: row;
     align-items: center;

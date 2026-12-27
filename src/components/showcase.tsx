@@ -441,7 +441,7 @@ function AnnouncementArt({
 }
 
 const SEEN_LISTINGS_KEY = "bidapestSeenListings";
-const MAX_INTRO_LISTINGS = 4;
+const MAX_INTRO_LISTINGS = 5;
 const FRESH_WINDOW_MS = 7 * 86400_000;
 const INTRO_DELAY_MS = 700;
 const INTRO_SLIDE_MS = 2200;
@@ -578,6 +578,11 @@ export default function Showcase({
   const rotorFocusRef = useRef(false);
   const seenIdsRef = useRef<Set<string> | null>(null);
   const queuedIdsRef = useRef<Set<string>>(new Set());
+  const lastFeaturedRef = useRef<{
+    item: AnnouncementItem;
+    stepIndex: number;
+    stepCount: number;
+  } | null>(null);
   useEffect(() => {
     const onVisibility = () => {
       const hidden = document.hidden;
@@ -594,10 +599,10 @@ export default function Showcase({
   const markSeen = (ids: string[]) => {
     if (!ids.length) return;
     if (seenIdsRef.current === null) {
-      seenIdsRef.current = showExamples ? new Set() : readSeenListings();
+      seenIdsRef.current = examples ? new Set() : readSeenListings();
     }
     for (const id of ids) seenIdsRef.current.add(id);
-    if (!showExamples) saveSeenListings(seenIdsRef.current);
+    if (!examples) saveSeenListings(seenIdsRef.current);
   };
   const flipToAnnouncement = () => {
     setBannerFace("activity");
@@ -1053,6 +1058,17 @@ export default function Showcase({
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tourQueue.length, bannerFace, announcementKey, rotorPaused, checkout, tabHidden, loopIndex]);
+  useEffect(() => {
+    rotorHoverRef.current = false;
+    setRotorPaused(rotorFocusRef.current);
+  }, [bannerFace]);
+  useEffect(() => {
+    if (!rotorHoverRef.current) return;
+    if (!document.querySelector(".lbAnnounceCta:hover, .lbClaimFront:hover")) {
+      rotorHoverRef.current = false;
+      setRotorPaused(rotorFocusRef.current);
+    }
+  }, [announcementKey]);
   const fallbackFeatured: AnnouncementItem = top && "p" in top
     ? {
       id: String(top.p.id),
@@ -1091,9 +1107,30 @@ export default function Showcase({
         : 0;
   const queuedFeatured =
     activeTourCount > 0 ? tourQueue[activeStepIndex] : undefined;
-  const featured = queuedFeatured
+  const liveFeatured = queuedFeatured
     ? (announcementById.get(queuedFeatured.id) ?? queuedFeatured)
     : (announcementPool[activeStepIndex] ?? fallbackFeatured);
+  useEffect(() => {
+    if (bannerFace === "activity") {
+      lastFeaturedRef.current = {
+        item: liveFeatured,
+        stepIndex: activeStepIndex,
+        stepCount: activeStepCount,
+      };
+    }
+  }, [bannerFace, liveFeatured, activeStepIndex, activeStepCount]);
+  const featured =
+    bannerFace === "bid" && lastFeaturedRef.current
+      ? lastFeaturedRef.current.item
+      : liveFeatured;
+  const shownStepIndex =
+    bannerFace === "bid" && lastFeaturedRef.current
+      ? lastFeaturedRef.current.stepIndex
+      : activeStepIndex;
+  const shownStepCount =
+    bannerFace === "bid" && lastFeaturedRef.current
+      ? lastFeaturedRef.current.stepCount
+      : activeStepCount;
   const featuredAgeMs = featured.at ? Math.max(0, now - Date.parse(featured.at)) : 0;
   const featuredIsToday =
     !featured.at || (Number.isFinite(featuredAgeMs) && featuredAgeMs < 86_400_000);
@@ -1249,11 +1286,13 @@ export default function Showcase({
               aria-labelledby="claim-heading"
               aria-hidden={bannerFace !== "bid" ? true : undefined}
               inert={bannerFace !== "bid"}
-              onMouseEnter={() => {
+              onPointerEnter={(event) => {
+                if (event.pointerType !== "mouse") return;
                 rotorHoverRef.current = true;
                 setRotorPaused(true);
               }}
-              onMouseLeave={() => {
+              onPointerLeave={(event) => {
+                if (event.pointerType !== "mouse") return;
                 rotorHoverRef.current = false;
                 setRotorPaused(rotorFocusRef.current);
               }}
@@ -1362,6 +1401,11 @@ export default function Showcase({
               aria-label="Latest listing announcement"
               aria-hidden={bannerFace !== "activity" ? true : undefined}
               inert={bannerFace !== "activity"}
+              onPointerLeave={(event) => {
+                if (event.pointerType !== "mouse") return;
+                rotorHoverRef.current = false;
+                setRotorPaused(rotorFocusRef.current);
+              }}
             >
               <span
                 className="lbAnnounceLabel"
@@ -1395,9 +1439,9 @@ export default function Showcase({
                     {featured.rank === undefined && (featured.spotlight ? <Crown aria-hidden="true" /> : <Gavel aria-hidden="true" />)}
                     {featured.label}
                     <span>{money(featured.cents)}</span>
-                    {activeStepCount > 1 && (
-                      <span className="lbAnnounceStep" aria-label={`Listing ${activeStepIndex + 1} of ${activeStepCount}`}>
-                        {activeStepIndex + 1} / {activeStepCount}
+                    {shownStepCount > 1 && (
+                      <span className="lbAnnounceStep" aria-label={`Listing ${shownStepIndex + 1} of ${shownStepCount}`}>
+                        {shownStepIndex + 1} / {shownStepCount}
                       </span>
                     )}
                   </span>
@@ -1411,11 +1455,13 @@ export default function Showcase({
                       target={featured.slug ? undefined : "_blank"}
                       rel={featured.slug ? undefined : "noopener sponsored"}
                       tabIndex={bannerFace === "activity" ? 0 : -1}
-                      onMouseEnter={() => {
+                      onPointerEnter={(event) => {
+                        if (event.pointerType !== "mouse") return;
                         rotorHoverRef.current = true;
                         setRotorPaused(true);
                       }}
-                      onMouseLeave={() => {
+                      onPointerLeave={(event) => {
+                        if (event.pointerType !== "mouse") return;
                         rotorHoverRef.current = false;
                         setRotorPaused(rotorFocusRef.current);
                       }}
