@@ -618,7 +618,7 @@
 }
 
 .lbRanking li[data-rank="4"]+li {
-  margin-block-start: 18px;
+  margin-block-start: 28px;
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
@@ -795,7 +795,7 @@
 }
 
 .lbRanking[data-local-preview] li[data-rank="4"]+li[data-rank="5"] {
-  margin-block-start: 18px;
+  margin-block-start: 28px;
 }
 
 .lbSilverScroll {
