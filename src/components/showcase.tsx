@@ -1862,7 +1862,7 @@ export default function Showcase({
                 {!demo && (board.earlyBackersRemaining ?? 0) > 0 && (
                   <li>
                     <EarlyBackerBadge />
-                    <span>{Math.max(0, 10 - (board.earlyBackersRemaining ?? 0))} / 10 Early Backer plaques claimed</span>
+                    <span>Permanent badge for the first 10 paid plaques</span>
                   </li>
                 )}
               </ul>
