@@ -50,10 +50,6 @@ export default function ContactPage() {
             Privacy policy
           </a>{" "}
           ·{" "}
-          <a href="/refunds" className="underline">
-            Refund policy
-          </a>{" "}
-          ·{" "}
           <a href="/badges" className="underline">
             Free badge listings
           </a>

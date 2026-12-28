@@ -70,11 +70,11 @@ export default function PrivacyPage() {
           <a href="/terms" className="underline">
             Listing terms
           </a>{" "}
-          and{" "}
-          <a href="/refunds" className="underline">
-            Refund policy
+          (including{" "}
+          <a href="/terms#refunds" className="underline">
+            refunds
           </a>
-          .
+          ).
         </p>
       </section>
     </Archive>

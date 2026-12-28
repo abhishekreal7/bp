@@ -88,7 +88,7 @@ export default function PricingPage() {
           Paid spots start at {money(listingMinimumCents)} USD. Bid at least{" "}
           {money(rankIncrement)} USD more to move ahead; older listings win
           ties. Taxes, if any, are calculated at checkout. See our{" "}
-          <a href="/refunds">Refund policy</a>, <a href="/terms">Terms</a>,{" "}
+          <a href="/terms#refunds">Terms &amp; refunds</a>,{" "}
           <a href="/privacy">Privacy</a>, and <a href="/contact">Contact</a>.
         </p>
       </div>

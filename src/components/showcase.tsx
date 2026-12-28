@@ -1960,7 +1960,6 @@ export default function Showcase({
           <a href="/badges">Website badges</a>
           <a href="/terms">Terms</a>
           <a href="/privacy">Privacy</a>
-          <a href="/refunds">Refunds</a>
           <a href="/contact">Contact</a>
         </footer>
       </main>

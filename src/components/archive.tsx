@@ -35,7 +35,6 @@ export function Archive({
           <a href="/pricing">Pricing</a>
           <a href="/terms">Terms</a>
           <a href="/privacy">Privacy</a>
-          <a href="/refunds">Refunds</a>
           <a href="/contact">Contact</a>
           <a href="/">
             Leaderboard <ArrowRight />
