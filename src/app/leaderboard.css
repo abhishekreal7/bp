@@ -2298,15 +2298,17 @@
 }
 
 .lbClaimHeading h1 {
-  font-size: clamp(26px, 2.6vw, 36px);
-  line-height: 1.15;
-  letter-spacing: -0.05em;
-  font-weight: 690;
+  font-family: var(--font-instrument-serif), Georgia, serif;
+  font-size: clamp(32px, 3.2vw, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  font-weight: 400;
 }
 
 .lbClaimHeading em {
   color: var(--blue);
-  font-style: normal;
+  font-style: italic;
+  font-weight: 400;
   white-space: nowrap;
 }
 
