@@ -7,15 +7,15 @@ import { listingMinimumCents, money, rankIncrement } from "@/lib/shared";
 export const metadata = {
   title: "Pricing | Bidapest",
   description:
-    "Simple one-time pricing for Bidapest SaaS launch profiles. Start from $1 USD with no recurring subscription.",
+    "Simple one-time pricing to engrave your product on a permanent Bidapest silver plaque. From $1 USD, no recurring subscription.",
   alternates: { canonical: absolute("/pricing") },
 };
 
 const paidFeatures = [
-  "Permanent product page & directory link",
-  "Ranked on the live leaderboard (8 engraved #5+ silver plates)",
-  "Outbound click tracking & optional tech stack card",
-  "Included in Founder Newsletter & Monday digest",
+  "Permanent product listing on an engraved silver plate",
+  "Choose from 8 engraved corner border designs",
+  "Top four take the stage on the live leaderboard",
+  "Outbound click tracking & Founder Newsletter updates",
 ];
 
 const freeFeatures = [
@@ -30,20 +30,20 @@ export default function PricingPage() {
       <div className="pricingShell">
         <div className="pricingIntro">
           <h1>Pricing</h1>
-          <p>Simple one-time payment. No subscriptions or hidden fees.</p>
+          <p>Engrave your product once on a permanent silver plaque. No subscriptions or hidden fees.</p>
         </div>
 
         <section className="pricingGrid" aria-label="Plans">
           <article className="pricingCard pricingCardFeatured">
             <div className="pricingTop">
-              <span className="pricingLabel pricingLabelBlue">Paid listing</span>
+              <span className="pricingLabel pricingLabelBlue">Silver plaque</span>
               <div className="pricingPrice">
                 <span className="pricingValue">{money(listingMinimumCents)}+</span>
                 <span className="pricingUnit">USD · one-time</span>
               </div>
               <p className="pricingSub">
-                Bid higher to climb the leaderboard. Being outbid never removes
-                your page.
+                Top four take the stage. Being outbid never deletes your
+                engraved plaque or product page.
               </p>
             </div>
             <ul className="pricingList">
@@ -55,7 +55,7 @@ export default function PricingPage() {
               ))}
             </ul>
             <a className="lbPrimary pricingBtn" href="/">
-              Claim a spot <ArrowRight size={15} aria-hidden="true" />
+              Claim your plaque <ArrowRight size={15} aria-hidden="true" />
             </a>
           </article>
 

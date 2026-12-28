@@ -1320,8 +1320,8 @@ export default function Showcase({
                 <i />
               </div>
               <div className="lbClaimHeading">
-                <h1 id="claim-heading">Put your product <em>on top.</em></h1>
-                <p>Get your product in front of new people. Listings start at {money(listingMinimumCents)}.</p>
+                <h1 id="claim-heading">Carve your startup <em>in stone.</em></h1>
+                <p>Engrave what you built and leave your mark forever.</p>
                 {(() => {
                   const estRank =
                     ranked.filter((item) => item.cents >= claimCents).length + 1;
@@ -1827,8 +1827,8 @@ export default function Showcase({
                 <span>3</span>
               </div>
               <div className="lbGuideHeading">
-                <h2>Get featured</h2>
-                <p>Premium banners for the top four.</p>
+                <h2>Claim your plaque</h2>
+                <p>Top four take the stage. Every listing stays etched in silver.</p>
               </div>
               {!demo && boardBid}
               {!demo && (
@@ -1845,7 +1845,7 @@ export default function Showcase({
               <ul>
                 <li>
                   <Pin />
-                  Permanent product listing
+                  Permanent listing on a silver plate
                 </li>
                 <li>
                   <Link2 />
@@ -1862,7 +1862,7 @@ export default function Showcase({
                 {!demo && (board.earlyBackersRemaining ?? 0) > 0 && (
                   <li>
                     <EarlyBackerBadge />
-                    <span>Permanent for the first 10 paid listings</span>
+                    <span>{Math.max(0, 10 - (board.earlyBackersRemaining ?? 0))} / 10 Early Backer plaques claimed</span>
                   </li>
                 )}
               </ul>

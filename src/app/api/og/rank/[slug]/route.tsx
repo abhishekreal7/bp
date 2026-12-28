@@ -154,7 +154,7 @@ export async function GET(
             padding: "10px 22px",
           }}
         >
-          {status + " on Bidapest"}
+          {status + " · Engraved on Bidapest"}
         </div>
       </div>
       <div
