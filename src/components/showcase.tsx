@@ -1945,22 +1945,24 @@ export default function Showcase({
             {!demo && <NewsletterSignup />}
           </div>
         </div>
-        <footer>
-          <span>
-            Bidapest ·{" "}
+        <footer className="lbFooter">
+          <span className="lbFooterBrand">
+            © 2026 Bidapest
             {demo
-              ? "Examples"
+              ? " · Examples"
               : a.sandbox
-                ? "Sandbox"
+                ? " · Sandbox"
                 : board.testMode
-                  ? "Test mode"
-                  : "SaaS leaderboard"}
+                  ? " · Test mode"
+                  : ""}
           </span>
-          <a href="/pricing">Pricing</a>
-          <a href="/badges">Website badges</a>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/contact">Contact</a>
+          <nav className="lbFooterLinks" aria-label="Footer">
+            <a href="/pricing">Pricing</a>
+            <a href="/badges">Badges</a>
+            <a href="/terms">Terms</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/contact">Contact</a>
+          </nav>
         </footer>
       </main>
       {freeOpen && !demo && (

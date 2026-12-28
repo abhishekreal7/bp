@@ -30,15 +30,17 @@ export function Archive({
           </nav>
         )}
         {children}
-        <footer>
-          <a href="/directory">Bidapest · Product directory</a>
-          <a href="/pricing">Pricing</a>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-          <a href="/contact">Contact</a>
-          <a href="/">
-            Leaderboard <ArrowRight />
+        <footer className="lbFooter">
+          <a href="/" className="lbFooterBrand">
+            © 2026 Bidapest
           </a>
+          <nav className="lbFooterLinks" aria-label="Footer">
+            <a href="/directory">Directory</a>
+            <a href="/pricing">Pricing</a>
+            <a href="/terms">Terms</a>
+            <a href="/privacy">Privacy</a>
+            <a href="/contact">Contact</a>
+          </nav>
         </footer>
       </main>
     </div>

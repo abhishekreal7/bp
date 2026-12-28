@@ -1692,6 +1692,39 @@
   border-top: 1px solid var(--edge);
 }
 
+.lb footer.lbFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+
+.lbFooterBrand {
+  color: #63718a;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lbFooterLinks {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+}
+
+.lbFooterLinks a {
+  color: #63718a;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 140ms ease;
+}
+
+.lbFooterLinks a:hover {
+  color: #1846c1;
+  text-decoration: none;
+}
+
 .lb.lbExample {
   min-height: 0;
   display: grid;
