@@ -1,6 +1,7 @@
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { Instrument_Serif } from "next/font/google";
+import { Clarity } from "@/components/clarity";
 import "./style.css";
 
 const instrumentSerif = Instrument_Serif({
@@ -65,6 +66,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               "try{document.documentElement.dataset.mode=localStorage.slotbidMode||'dark'}catch{}",
           }}
         />
+        <Clarity />
         {children}
       </body>
     </html>

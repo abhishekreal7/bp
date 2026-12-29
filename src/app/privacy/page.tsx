@@ -14,7 +14,7 @@ export default function PrivacyPage() {
       <div className="lbIntro">
         <div>
           <h1>Privacy policy</h1>
-          <p>Last updated December 26, 2026.</p>
+          <p>Last updated December 29, 2026.</p>
         </div>
       </div>
 
@@ -53,8 +53,11 @@ export default function PrivacyPage() {
         <h2>Click counts and logs</h2>
         <p>
           We record aggregate outbound click counts on listed products so
-          founders can see visits referred from Bidapest. We do not sell
-          personal information or run third-party ad-tracking profiles.
+          founders can see visits referred from Bidapest. We also use Microsoft
+          Clarity on public pages (excluding private management, dashboard, and
+          receipt pages) for basic usage heatmaps and session replays to improve
+          the site. We do not sell personal information or run third-party
+          ad-tracking profiles.
         </p>
       </section>
 
