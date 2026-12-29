@@ -1455,6 +1455,18 @@ export default function Showcase({
                       target={featured.slug ? undefined : "_blank"}
                       rel={featured.slug ? undefined : "noopener sponsored"}
                       tabIndex={bannerFace === "activity" ? 0 : -1}
+                      onClick={() => {
+                        if (!featured.slug && featuredDomain)
+                          void trackFeatured(featuredDomain);
+                      }}
+                      onAuxClick={(event) => {
+                        if (
+                          !featured.slug &&
+                          featuredDomain &&
+                          event.button === 1
+                        )
+                          void trackFeatured(featuredDomain);
+                      }}
                       onPointerEnter={(event) => {
                         if (event.pointerType !== "mouse") return;
                         rotorHoverRef.current = true;
