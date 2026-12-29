@@ -808,7 +808,6 @@
   position: absolute;
   inset: -15px -6px auto;
   height: 28px;
-  background: url("/leaderboard/silver-scroll.svg") center top / 160px auto no-repeat;
   pointer-events: none;
 }
 
