@@ -21,7 +21,7 @@ const paidFeatures = [
 const freeFeatures = [
   "Community directory listing (below paid)",
   "No bid amount shown",
-  "Verified via website badge or X post",
+  "Verified via website badge on your homepage",
 ];
 
 export default function PricingPage() {
@@ -67,7 +67,7 @@ export default function PricingPage() {
                 <span className="pricingUnit">forever</span>
               </div>
               <p className="pricingSub">
-                Add our badge to your homepage or share on X to get listed free.
+                Add our badge to your homepage to get listed free.
               </p>
             </div>
             <ul className="pricingList">
