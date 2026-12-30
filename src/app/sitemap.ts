@@ -16,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absolute("/"), lastModified },
     { url: absolute("/pricing") },
     { url: absolute("/directory"), lastModified },
+    { url: absolute("/directories") },
     { url: absolute("/hall-of-fame") },
     { url: absolute("/digest") },
     { url: absolute("/founders") },

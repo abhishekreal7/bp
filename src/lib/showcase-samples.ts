@@ -4,7 +4,7 @@ export const samples = [
   [
     "Wavekit",
     "Turn customer calls into searchable product insights.",
-    "AI & Audio, Analytics, SaaS",
+    "AI & Audio",
     4500,
     AudioLines,
     "#6454eb",
@@ -14,7 +14,7 @@ export const samples = [
   [
     "Stacklane",
     "A visual workspace for planning software releases.",
-    "Productivity, Collaboration, SaaS",
+    "Productivity",
     3500,
     Layers,
     "#1674ed",
@@ -44,7 +44,7 @@ export const samples = [
   [
     "Blocksmith",
     "Build internal tools from reusable components.",
-    "Developer tools, No-code, SaaS",
+    "Developer tools",
     1500,
     Blocks,
     "#20283b",

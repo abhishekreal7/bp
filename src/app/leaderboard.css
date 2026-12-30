@@ -459,7 +459,7 @@
 
 .lbRanking li+li:is([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]),
 .lbRanking li:is([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"])+li {
-  margin-block-start: var(--podium-gap);
+  margin-block-start: 12px;
 }
 
 .lbRanking li:is([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
@@ -479,7 +479,7 @@
 }
 
 .lbRanking li[data-rank="1"]+li {
-  margin-top: calc(var(--podium-gap) + 4px);
+  margin-top: 12px;
 }
 
 .lbTopBadge {
@@ -525,7 +525,7 @@
   position: absolute;
   inset: 0;
   background: url("/leaderboard/ribbon-diamonds.svg") calc(50% + 10px) center / auto 100% repeat-x;
-  mask-image: linear-gradient(90deg, #0001 55%, #000 62% 72%, #0001 79%, #0004);
+  mask-image: linear-gradient(90deg, transparent 58%, #000 66% 74%, #0001 82%, #0003);
 }
 
 /* Keep the high-contrast diamonds in the gap between copy and price. */
@@ -565,7 +565,9 @@
 
 .lbPlatinumFrame {
   position: absolute;
-  inset: -7px -6px;
+  inset: 0;
+  border-radius: 16px;
+  overflow: hidden;
   z-index: -1;
   pointer-events: none;
 }
@@ -592,33 +594,58 @@
 }
 
 .lbRanking li[data-rank="1"]+li[data-rank="2"] {
-  margin-top: 26px;
+  margin-top: 12px;
 }
 
 .lbRanking li[data-rank="2"]+li[data-rank="3"] {
-  margin-top: 28px;
+  margin-top: 12px;
 }
 
 .lbRanking ol li[data-rank="4"] {
   --base: #59667c;
   isolation: isolate;
-  border: 1px solid #737e90;
-  border-radius: 9px;
+  border: 1px solid #c5cdd9;
+  border-radius: 17px;
   background: linear-gradient(105deg, #e4e7ed, white 21%, #fafbff 68%, #edf0f5);
-  box-shadow: inset 0 0 0 2px #fefeff, inset 0 0 0 3px #bec5cf;
+  box-shadow: inset 0 0 0 2px #fefeff, inset 0 0 0 3px #d2d7df;
   margin-bottom: 0;
 }
 
+.lbRanking ol li[data-rank="4"]::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 14px;
+  overflow: hidden;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/leaderboard/silver-fleur-scroll.png") calc(100% - 178px) center / auto 94% no-repeat;
+  mask-image: linear-gradient(90deg, transparent 28%, #000 42% 96%, transparent 100%);
+  opacity: 0.95;
+}
+
+.lbRanking ol li[data-rank="4"]::after {
+  display: none;
+}
+
+@container board (max-width: 849px) {
+  .lbRanking ol li[data-rank="4"]::before {
+    background-position: right center;
+    mask-image: linear-gradient(90deg, transparent 15%, #000 55% 100%);
+    opacity: 0.42;
+  }
+}
+
 .lbRanking li+li[data-rank="4"] {
-  margin-top: 28px;
+  margin-top: 12px;
 }
 
 .lbRanking li[data-rank="3"]+li[data-rank="4"] {
-  margin-top: 34px;
+  margin-top: 12px;
 }
 
 .lbRanking li[data-rank="4"]+li {
-  margin-block-start: 32px;
+  margin-block-start: 12px;
 }
 
 .lbRanking ol li:not([data-rank="1"], [data-rank="2"], [data-rank="3"], [data-rank="4"]) {
@@ -801,19 +828,15 @@
 }
 
 .lbRanking[data-local-preview] li[data-rank="4"]+li[data-rank="5"] {
-  margin-block-start: 32px;
+  margin-block-start: 12px;
 }
 
 .lbSilverScroll {
-  position: absolute;
-  inset: -15px -6px auto;
-  height: 28px;
-  pointer-events: none;
+  display: none;
 }
 
 .lbSilverScroll+.lbSilverScroll {
-  inset-block: auto -15px;
-  transform: scaleY(-1);
+  display: none;
 }
 
 .lbSilverScroll::before,
@@ -837,43 +860,26 @@
   background: linear-gradient(#656565, #545454);
 }
 
-/* Rolled gold trim and opposing folds on the third-place ribbon. */
+/* Clean gold border matching the locked outer frame (no protruding folds). */
 .lbRanking ol li[data-rank="3"] {
   --base: #956519;
   --foil: linear-gradient(105deg, #ad6712, #fff2ac 4%, #c7851b 10%, #ffe697 22%, #fff9ce 43%, #d79d39 68%, #ffed9f 82%, #bb7613 94%, #ffe698 98%, #ae630c);
-  border: solid transparent;
-  border-width: 3px 1px;
-  border-radius: 13px;
+  border: 1px solid #c9922c;
+  border-radius: 17px;
   background:
     linear-gradient(105deg, #edb64e, #ffe398 5%, #fff4cd 17%, #fffbe8 42%, #ffedb1 71%, #fff6d3 86%, #f6c865) padding-box,
     var(--foil) border-box;
-  box-shadow: 0 0 0 1px #bc811e, inset 0 1px #fffde6, inset 0 -1px #be780955, 0 3px 6px #9864071a;
+  box-shadow: inset 0 1px #fffde6, inset 0 -1px #be780940, 0 2px 5px #98640714;
 }
 
 .lbRanking li[data-rank="3"]::before,
 .lbRanking li[data-rank="3"]::after {
-  content: "";
-  position: absolute;
-  width: 50px;
-  height: 12px;
-  background: url("/leaderboard/ribbon-fold.svg") center / 100% 100% no-repeat;
-  pointer-events: none;
-}
-
-.lbRanking li[data-rank="3"]::before {
-  top: -15px;
-  left: 9px;
-}
-
-.lbRanking li[data-rank="3"]::after {
-  bottom: -15px;
-  right: 9px;
-  transform: rotate(180deg);
+  display: none;
 }
 
 .lbRanking li+li[data-rank="3"],
 .lbRanking li[data-rank="3"]+li {
-  margin-top: 18px;
+  margin-top: 12px;
 }
 
 .lbRanking .lbListing {
@@ -2571,6 +2577,72 @@
 
 .lbGuideBid small {
   font-size: 11px;
+}
+
+.lbGuide .lbGuideDiscovery {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: #51617c;
+}
+
+.lbDiscoveryPill {
+  box-sizing: content-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid #d7deeb;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 11.5px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+  overflow: hidden;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lbDiscoveryItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  animation: lbDiscoveryIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lbDiscoveryItem svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+@keyframes lbDiscoveryIn {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lbDiscoveryPill {
+    transition: none;
+  }
+
+  .lbDiscoveryItem {
+    animation: none;
+  }
 }
 
 .lbGuideBid .lbPrimary {

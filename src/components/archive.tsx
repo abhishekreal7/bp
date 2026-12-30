@@ -36,6 +36,7 @@ export function Archive({
           </a>
           <nav className="lbFooterLinks" aria-label="Footer">
             <a href="/directory">Directory</a>
+            <a href="/directories">Launch list</a>
             <a href="/pricing">Pricing</a>
             <a href="/terms">Terms</a>
             <a href="/privacy">Privacy</a>

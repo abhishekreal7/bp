@@ -1,0 +1,338 @@
+.dirsShell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 0 40px;
+}
+
+.dirsIntro {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.dirsEyebrow {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3565f3;
+  margin-bottom: 6px;
+}
+
+.dirsIntro h1 {
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: #0f172a;
+}
+
+.dirsIntro p {
+  margin-top: 8px;
+  max-width: 580px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #51617c;
+}
+
+.dirsTopCta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.dirsPanel {
+  background: #ffffff;
+  border: 1px solid #d7deeb;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  overflow: hidden;
+}
+
+.dirsToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e6ebf4;
+  background: #f8fafd;
+  flex-wrap: wrap;
+}
+
+.dirsFilters {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #eef2f8;
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.dirsFilters button {
+  border: 0;
+  background: transparent;
+  color: #51617c;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.dirsFilters button[aria-selected="true"] {
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.dirsSearch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #d7deeb;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #6b7a94;
+  min-width: 210px;
+}
+
+.dirsSearch:focus-within {
+  border-color: #517afa;
+  box-shadow: 0 0 0 3px rgba(81, 122, 250, 0.14);
+}
+
+.dirsSearch input {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  font-size: 13px;
+  color: #0f172a;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+.dirsSearch input:focus {
+  outline: none;
+}
+
+.dirsSearch button {
+  border: 0;
+  background: transparent;
+  color: #6b7a94;
+  display: inline-flex;
+  padding: 0;
+  cursor: pointer;
+}
+
+.dirsTableWrap {
+  overflow-x: auto;
+}
+
+.dirsTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: normal;
+}
+
+.dirsTable th {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #6b7a94;
+  padding: 10px 14px;
+  border-top: 0;
+  border-bottom: 1px solid #e6ebf4;
+  background: #fcfdff;
+  white-space: nowrap;
+}
+
+.dirsTable td {
+  padding: 13px 14px;
+  border-top: 0;
+  border-bottom: 1px solid #edf1f7;
+  vertical-align: middle;
+  font-size: 13px;
+  color: #334155;
+  white-space: normal;
+}
+
+.dirsTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.dirsTable tbody tr:hover {
+  background: #f9fbff;
+}
+
+.dirsPinned td {
+  background: linear-gradient(180deg, #f5f8ff 0%, #f9fbff 100%);
+}
+
+.dirsNameCell {
+  min-width: 280px;
+}
+
+.dirsNameTop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dirsNameTop strong {
+  color: #0f172a;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.dirsDomain {
+  color: #7c8aa3;
+  font-size: 12px;
+}
+
+.dirsNameCell p {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #5a6a85;
+}
+
+.dirsPinBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #8a5a00;
+  background: #fff3c4;
+  border: 1px solid #f4d982;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.dirsDr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dirsDrPinned {
+  background: #e8efff;
+  color: #2651d4;
+}
+
+.dirsPrice {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dirsPrice-free {
+  background: #e6f7ed;
+  color: #166534;
+}
+
+.dirsPrice-freemium {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.dirsPrice-paid {
+  background: #f3f4f6;
+  color: #374151;
+}
+
+.dirsCat {
+  color: #51617c;
+  white-space: nowrap;
+}
+
+.dirsActionCol {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dirsSubmitLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #2651d4;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #d5e1fb;
+  background: #f6f9ff;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.dirsSubmitLink:hover {
+  background: #ebf2ff;
+  border-color: #b4cbf8;
+}
+
+.dirsCta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 11px;
+  font-size: 12.5px;
+  text-decoration: none;
+}
+
+.dirsEmpty {
+  text-align: center;
+  padding: 28px 14px;
+  color: #6b7a94;
+}
+
+.dirsFootnote {
+  margin-top: 12px;
+  font-size: 12px;
+  color: #718096;
+}
+
+@media (max-width: 650px) {
+  .dirsShell {
+    padding: 18px 0 32px;
+  }
+  .dirsSearch {
+    width: 100%;
+  }
+}
